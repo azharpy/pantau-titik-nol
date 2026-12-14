@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantau Titik Nol: simulasi verifikasi sumur minyak masyarakat</title>
+<meta name="claude:search" content="Simulasi interaktif satu tahun pemantauan sumur minyak masyarakat dan penyulingan ilegal pada wilayah sintetis 20 × 20 km. Pengguna memutar bulan demi bulan: satelit menapis kandidat, kandidat dipadankan dengan sumur terdaftar, lalu dron dikirim menurut antrean prioritas, dan hasilnya dibandingkan dengan patroli acak. Tampilannya seperti lembar peta topografi dengan bingkai koordinat, legenda, skala waktu, neraca hasil, dan pengaturan skenario.">
+<meta name="description" content="Prototipe simulasi pemantauan berjenjang sumur minyak masyarakat dan penyulingan ilegal terhadap registri titik nol. Data sintetis. Karya tulis LKTIN tim PAPER UHUY, Institut Teknologi Bandung.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=Source+Serif+4:ital@1&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --paper:#F5F7F2;      /* kertas peta */
+  --ink:#1B2A3A;        /* tinta survei */
+  --ink2:#4A5A68;       /* keterangan */
+  --rule:#C3CCC5;       /* garis bantu */
+  --land:#E8EFDD;       /* lahan kebun */
+  --land-dot:#C8DAB0;   /* simbol tegakan sawit */
+  --hydro:#3D7FB8;      /* sungai */
+  --hydro-l:#A9CBE8;
+  --road:#8E5B33;
+  --road-l:#EFD9B8;
+  --p1:#C8102E; --p2:#E07B00; --p3:#2F6DB5; --p4:#8A948E;
+  --cond:"Barlow Semi Condensed","Arial Narrow",sans-serif;
+  --body:"Barlow",system-ui,sans-serif;
+  --serif:"Source Serif 4",Georgia,serif;
+}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--body);font-variant-numeric:tabular-nums;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 4px var(--paper)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+h1,h2,h3{font-family:var(--cond);font-weight:600;margin:0;line-height:1.15}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--paper);padding:6px 10px;z-index:9}
+
+/* ---------- kepala lembar ---------- */
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 32px;align-items:end;padding:18px clamp(14px,2.4vw,32px) 12px;border-bottom:2px solid var(--ink)}
+.head h1{font-size:clamp(26px,3vw,36px);font-weight:700;letter-spacing:-.01em}
+.head p{margin:2px 0 0;color:var(--ink2);max-width:84ch}
+.sheetno{text-align:right;font-family:var(--cond);font-size:14px;line-height:1.35;color:var(--ink2)}
+.sheetno b{display:block;font-size:17px;color:var(--ink);font-weight:600}
+@media(max-width:720px){.head{grid-template-columns:minmax(0,1fr)}.sheetno{text-align:left}}
+
+/* ---------- tata letak utama ---------- */
+.main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);grid-template-rows:auto 1fr;grid-template-areas:"map play" "map side";border-bottom:1px solid var(--ink)}
+.mapcol{grid-area:map;padding:10px clamp(8px,1.6vw,22px) 16px;border-right:1px solid var(--ink)}
+.margin{grid-area:side;padding:22px clamp(14px,1.8vw,26px) 20px;display:flex;flex-direction:column;gap:22px}
+@media(max-width:1040px){.main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"play" "map" "side"}.mapcol{border-right:0;border-bottom:1px solid var(--ink)}}
+
+/* ---------- lembar peta + bingkai koordinat ---------- */
+.sheet{position:relative;padding:26px 26px 26px 44px}
+.mapbox{position:relative;height:clamp(440px,calc(100vh - 290px),860px);background:var(--paper);overflow:hidden}
+@media(max-width:1040px){.mapbox{height:auto;aspect-ratio:1/1;max-height:78vh}}
+@media(max-width:560px){.sheet{padding:22px 16px 20px 30px}}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#map text{font-family:var(--cond)}
+#frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#frame text{font-family:var(--cond);font-size:12px;fill:var(--ink2)}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;border:1px solid var(--ink);background:var(--paper)}
+.zoom button{width:40px;height:40px;border:0;background:transparent;display:grid;place-items:center}
+.zoom button+button{border-top:1px solid var(--rule)}
+.zoom button:hover{background:var(--land)}
+
+/* ---------- skala waktu ---------- */
+.time{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:end;padding:0 26px 0 44px}
+@media(max-width:560px){.time{padding:0 16px 0 30px;grid-template-columns:minmax(0,1fr)}}
+.time .cap{font-family:var(--cond);font-size:14px;color:var(--ink2);line-height:1.25;padding-bottom:20px}
+.ruler{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+.ruler button{border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:stretch;gap:3px;font-family:var(--cond);font-size:13px;color:var(--ink2)}
+.ruler .bar{height:30px;display:flex;align-items:flex-end;justify-content:center}
+.ruler .bar i{width:46%;background:var(--ink2);opacity:.35;display:block}
+.ruler .seg{height:8px;border:1px solid var(--ink);border-left-width:0;background:var(--paper)}
+.ruler button:first-child .seg{border-left-width:1px}
+.ruler button.past .seg{background:var(--ink)}
+.ruler button.past .bar i{opacity:.7}
+.ruler button.on .seg{background:var(--p1);border-color:var(--p1)}
+.ruler button.on .bar i{background:var(--p1);opacity:1}
+.ruler button.on{color:var(--ink);font-weight:700}
+.ruler button:hover .seg{outline:1px solid var(--ink);outline-offset:1px}
+
+/* ---------- keterangan (legenda + lapisan) ---------- */
+.legend{margin:18px 26px 0 44px;font-size:14px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 22px}
+@media(max-width:560px){.legend{margin:16px 16px 0 30px}}
+.legend summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.legend summary::-webkit-details-marker{display:none}
+.legend summary::before{content:"";width:0;height:0;border-left:6px solid var(--ink);border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .15s}
+.legend[open] summary::before{transform:rotate(90deg)}
+.legend h2{font-size:17px}
+.legend h3{grid-column:1/-1;font-family:var(--body);font-size:14px;font-weight:600;color:var(--ink2);margin:8px 0 0}
+.lg{display:flex;align-items:center;gap:10px;min-height:30px}
+.lg svg{flex:none}
+.lg input{width:17px;height:17px;margin:0;accent-color:var(--ink)}
+.lg label{display:flex;align-items:center;gap:10px;cursor:pointer}
+
+/* ---------- kolom tepi ---------- */
+.play{grid-area:play;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:16px clamp(14px,1.8vw,26px) 0}
+.play .st{flex-basis:100%}
+@media(max-width:1040px){.play{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--ink);padding:10px clamp(12px,2.4vw,32px) 8px}.play .st{min-height:1.3em}}
+@media(max-width:560px){.play .mo{font-size:24px;flex-basis:100%}.btns{flex:1}.btns .btn.main{flex:1}}
+.play .mo{font-family:var(--cond);font-size:clamp(26px,2.3vw,34px);font-weight:600;line-height:1;white-space:nowrap}
+.play .st{min-height:2.6em;color:var(--ink2);font-size:14px;line-height:1.3}
+.btns{display:flex;gap:6px;align-items:center}
+.btn{height:44px;min-width:44px;border:1px solid var(--ink);background:var(--paper);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;border-radius:2px}
+.btn:hover{background:var(--land)}
+.btn.main{background:var(--ink);color:var(--paper);padding:0 16px;font-weight:600;min-width:104px}
+.btn.main:hover{background:#2C4258}
+select.btn{padding:0 6px}
+.margin h2{font-size:19px;margin-bottom:8px}
+.duel{display:grid;gap:10px}
+.duel .row{display:grid;grid-template-columns:minmax(0,1fr) 3.2ch;gap:4px 10px;align-items:center}
+.duel .lab{grid-column:1/-1;font-size:14px;color:var(--ink2);line-height:1.2}
+.duel .lab b{color:var(--ink);font-weight:600}
+.duel .track{height:18px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n) - 1px),var(--rule) calc(100%/var(--n) - 1px) calc(100%/var(--n)));border:1px solid var(--rule);position:relative}
+.duel .fill{position:absolute;left:-1px;top:-1px;bottom:-1px;background:var(--ink)}
+.duel .row.rnd .fill{background:var(--p4)}
+.duel .num{font-family:var(--cond);font-size:26px;font-weight:700;line-height:1;text-align:right}
+.duel .row.rnd .num{color:var(--ink2)}
+.duel .note{font-size:14px;color:var(--ink2);margin:0}
+.ledger{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:14.5px}
+.ledger dt,.ledger dd{padding:7px 0;border-top:1px solid var(--rule);margin:0}
+.ledger dt{color:var(--ink2);line-height:1.25}
+.ledger dt small{display:block;font-size:13px}
+.ledger dd{text-align:right;font-family:var(--cond);font-size:19px;font-weight:600;line-height:1.1;padding-left:14px}
+.qlist{max-height:268px;overflow:auto;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
+.q{display:grid;grid-template-columns:2.2ch 18px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--rule);background:transparent;text-align:left;padding:7px 4px;font-size:14px}
+.q:last-child{border-bottom:0}
+.q:hover{background:var(--land)}
+.q.sel{background:var(--land);box-shadow:inset 3px 0 0 var(--ink)}
+.q .n{font-family:var(--cond);color:var(--ink2);text-align:right}
+.q .id{font-weight:600}
+.q .id small{font-weight:400;color:var(--ink2);margin-left:6px}
+.q .d{font-family:var(--cond);color:var(--ink2)}
+.empty{color:var(--ink2);font-size:14px;padding:8px 0}
+.card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:10px 0 0;font-size:14px}
+.card dt{color:var(--ink2)}.card dd{margin:0}
+.card .sub{color:var(--ink2);font-size:14px}
+.card h3{font-size:22px;display:flex;align-items:center;gap:10px}
+.card h3 span{font-family:var(--body);font-size:14px;font-weight:500;color:var(--ink2);display:inline-flex;align-items:center;gap:6px}
+.spark{display:flex;align-items:flex-end;gap:3px;height:40px;margin-top:12px;border-bottom:1px solid var(--ink)}
+.spark div{flex:1;background:var(--p1);min-height:2px}
+.verdict{margin-top:12px;padding:9px 12px;border-left:4px solid var(--ink2);background:var(--land);font-size:14px}
+.verdict.ok{border-left-color:var(--p1);background:#C8102E14}
+
+/* ---------- bagian bawah ---------- */
+.lower{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid var(--ink)}
+.lower>section{padding:20px clamp(14px,2vw,28px) 24px}
+.lower>section+section{border-left:1px solid var(--rule)}
+@media(max-width:1040px){.lower{grid-template-columns:minmax(0,1fr)}.lower>section+section{border-left:0;border-top:1px solid var(--rule)}}
+.lower h2{font-size:19px}
+.lower p.lead{margin:4px 0 12px;color:var(--ink2);font-size:14px;max-width:60ch}
+#chart{width:100%;height:240px;display:block;overflow:visible}
+#chart text{font-family:var(--cond)}
+.ctl{margin:0 0 16px}
+.ctl .t{font-size:14px;font-weight:600;margin-bottom:6px}
+.ctl .t small{font-weight:400;color:var(--ink2)}
+.opt{display:inline-flex;border:1px solid var(--ink);border-radius:2px;overflow:hidden}
+.opt button{border:0;background:var(--paper);height:40px;padding:0 14px;font-family:var(--cond);font-size:15px;font-weight:500}
+.opt button+button{border-left:1px solid var(--ink)}
+.opt button:hover{background:var(--land)}
+.opt button.on{background:var(--ink);color:var(--paper)}
+.opt button.base::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin-left:6px;vertical-align:middle;opacity:.6}
+input[type=range]{width:100%;accent-color:var(--ink);margin:4px 0 0;height:32px}
+@media(pointer:coarse){.opt button{height:44px}}
+.link{border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:3px;color:var(--ink);font-size:14px}
+.desa{display:grid;gap:3px}
+.desa .r{display:grid;grid-template-columns:62px minmax(0,1fr) 34px;gap:10px;align-items:center;font-size:14px;min-height:22px}
+.desa .r span:first-child{font-family:var(--cond)}
+.desa .bb{display:flex;height:11px;gap:2px}
+.desa .bb i{display:block;height:100%}
+.desa .r span:last-child{font-family:var(--cond);color:var(--ink2);text-align:right}
+.log{padding:20px clamp(14px,2.4vw,32px) 8px}
+.log h2{font-size:19px}
+.logwrap{max-height:320px;overflow:auto;border-top:1px solid var(--ink);margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--ink2);position:sticky;top:0;background:var(--paper);font-family:var(--cond);font-size:14.5px}
+td.c{font-family:var(--cond);white-space:nowrap}
+.foot{padding:14px clamp(14px,2.4vw,32px) 32px;font-size:14px;color:var(--ink2);max-width:100ch}
+.foot details{margin-top:10px}
+.foot textarea{width:100%;min-height:90px;font-size:16px;border:1px solid var(--ink);padding:8px;background:var(--paper);border-radius:2px}
+.foot button.btn{margin-top:6px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<a class="skip" href="#skenario">Lewati ke pengaturan skenario</a>
+<header class="head">
+ <div>
+  <h1>Pantau Titik Nol</h1>
+  <p>Simulasi satu tahun: satelit menapis lahan baru dan tungku penyulingan, kandidat dipadankan dengan sumur terdaftar, lalu dron dikirim ke kandidat yang paling mungkin ilegal.</p>
+ </div>
+ <div class="sheetno"><b>Lembar PTN-03, simulasi interaktif</b>Wilayah uji 20 × 20 km, data sintetis<br>Bukan lokasi atau kejadian nyata</div>
+</header>
+
+<main class="main">
+ <div class="play" id="playbar">
+   <div class="mo" id="now" aria-live="polite">–</div>
+   <div class="btns">
+    <button class="btn" id="bPrev" aria-label="Bulan sebelumnya"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M8 1L3 6l5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+    <button class="btn main" id="bPlay"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" id="playIco"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg><span id="playTxt">Putar</span></button>
+    <button class="btn" id="bNext" aria-label="Bulan berikutnya"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+    <select class="btn" id="spd" aria-label="Kecepatan putar"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
+   </div>
+   <div class="st" id="status" aria-live="polite"></div>
+  </div>
+
+ <div class="mapcol">
+  <div class="sheet" id="sheet">
+   <div class="mapbox" id="mapbox">
+    <svg id="map" role="img" aria-label="Peta wilayah simulasi dengan sumur terdaftar, kandidat, dan sorti dron"></svg>
+    <div class="zoom">
+     <button id="zIn" aria-label="Perbesar peta"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.6"/></svg></button>
+     <button id="zOut" aria-label="Perkecil peta"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h12" stroke="currentColor" stroke-width="1.6"/></svg></button>
+     <button id="zFit" aria-label="Tampilkan seluruh wilayah"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+    </div>
+   </div>
+   <svg id="frame" aria-hidden="true"></svg>
+  </div>
+  <div class="time">
+   <div class="cap">Skala waktu 2027<br>batang: kandidat baru</div>
+   <div class="ruler" id="ruler" role="group" aria-label="Pilih bulan"></div>
+  </div>
+  <details class="legend" id="legendBox" open>
+   <summary><h2>Keterangan</h2></summary>
+   <div class="lgrid" id="legend"></div>
+  </details>
+ </div>
+
+ <aside class="margin" aria-label="Hasil dan antrean">
+  <section>
+   <h2>Sumur ilegal yang ditemukan</h2>
+   <div class="duel" id="duel"></div>
+  </section>
+
+  <section>
+   <dl class="ledger" id="ledger"></dl>
+  </section>
+
+  <section>
+   <h2 id="qTitle">Antrean sorti</h2>
+   <div class="qlist" id="queue"></div>
+  </section>
+
+  <section class="card" id="detail" aria-live="polite"></section>
+ </aside>
+</main>
+
+<div class="lower">
+ <section>
+  <h2>Temuan dari bulan ke bulan</h2>
+  <p class="lead" id="chartNote">Jumlah sorti sama untuk kedua cara.</p>
+  <svg id="chart" role="img" aria-label="Grafik temuan kumulatif triase berbasis pengecualian dan patroli acak"></svg>
+ </section>
+ <section id="skenario">
+  <h2>Skenario</h2>
+  <p class="lead">Ubah asumsi dan lihat hasilnya berubah. Titik kecil menandai nilai skenario dasar di karya tulis.</p>
+  <div class="ctl"><div class="t">Alarm palsu bukaan <small>per 100 km² per tahun</small></div><div class="opt" id="sFa" role="group" aria-label="Alarm palsu bukaan"></div></div>
+  <div class="ctl"><div class="t">Bukaan terkecil yang terdeteksi, <i>A</i><sub>50</sub> <small>ha</small></div><div class="opt" id="sA50" role="group" aria-label="Bukaan terkecil yang terdeteksi"></div></div>
+  <div class="ctl"><div class="t">Penyangga titik nol, <i>b</i> <small>meter</small></div><div class="opt" id="sB" role="group" aria-label="Penyangga titik nol"></div></div>
+  <div class="ctl"><div class="t">Sorti yang disisihkan untuk audit acak</div><div class="opt" id="sAud" role="group" aria-label="Porsi audit acak"></div></div>
+  <div class="ctl"><label class="t" for="sSpm">Sorti dron per bulan: <span id="spmV"></span></label><input type="range" id="sSpm" min="2" max="10" step="1"></div>
+  <button class="link" id="bBase">Kembalikan skenario dasar</button>
+ </section>
+ <section>
+  <h2>Hasil kunjungan per desa</h2>
+  <p class="lead"><svg width="10" height="10" aria-hidden="true"><rect width="10" height="10" fill="var(--p1)"/></svg> sumur ilegal terkonfirmasi &nbsp; <svg width="10" height="10" aria-hidden="true"><rect width="10" height="10" fill="var(--p4)"/></svg> alarm palsu</p>
+  <div class="desa" id="bars"></div>
+ </section>
+</div>
+
+<section class="log">
+ <h2>Jejak data</h2>
+ <p class="lead" style="margin:4px 0 0;color:var(--ink2);font-size:14px">Setiap alarm dan keputusan tercatat dengan sumber citra dan versi ambang, sehingga bisa diaudit.</p>
+ <div class="logwrap"><table><thead><tr><th>Bulan</th><th>Kode</th><th>Peristiwa</th><th>Sumber</th><th>Prioritas</th></tr></thead><tbody id="log"></tbody></table></div>
+</section>
+
+<footer class="foot">
+ <p>Semua titik, desa, dan kejadian di halaman ini sintetis, dibangkitkan dengan asumsi simulasi E7 (Lampiran C karya tulis). Satu tahun di sini adalah satu realisasi acak; angka kinerja dalam karya tulis berasal dari 300 ulangan. Prototipe karya tulis LKTIN Polines Weekend Technology XIV 2027, tim PAPER UHUY, Institut Teknologi Bandung.</p>
+ <details><summary>Muat skenario sendiri (JSON dengan format yang sama)</summary>
+  <textarea id="paste" aria-label="Skenario JSON"></textarea><br><button class="btn" id="bLoad">Muat skenario</button> <span id="loadMsg"></span>
+ </details>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script id="scn" type="application/json">{"meta":{"judul":"Wilayah simulasi sintetis 20 \u00d7 20 km","tahun":2027,"sorti_per_tahun":60,"catatan":"Data sintetis berdasarkan asumsi simulasi E7 (Lampiran C). Bukan lokasi nyata.","seed":20270101,"clear_obs":[1,1,2,2,2,3,3,3,3,2,2,1]},"river":[[0,11361],[168,11448],[336,11513],[504,11555],[672,11576],[840,11576],[1008,11558],[1176,11524],[1344,11476],[1513,11416],[1681,11347],[1849,11271],[2017,11191],[2185,11110],[2353,11030],[2521,10954],[2689,10883],[2857,10819],[3025,10765],[3193,10720],[3361,10687],[3529,10665],[3698,10655],[3866,10656],[4034,10668],[4202,10689],[4370,10719],[4538,10755],[4706,10796],[4874,10839],[5042,10883],[5210,10925],[5378,10961],[5546,10991],[5714,11010],[5882,11018],[6050,11011],[6218,10988],[6387,10946],[6555,10886],[6723,10805],[6891,10703],[7059,10580],[7227,10435],[7395,10270],[7563,10085],[7731,9882],[7899,9663],[8067,9429],[8235,9183],[8403,8927],[8571,8665],[8740,8400],[8908,8134],[9076,7871],[9244,7615],[9412,7367],[9580,7132],[9748,6911],[9916,6708],[10084,6525],[10252,6363],[10420,6224],[10588,6110],[10756,6020],[10924,5956],[11092,5917],[11260,5902],[11429,5912],[11597,5943],[11765,5995],[11933,6066],[12101,6153],[12269,6254],[12437,6367],[12605,6488],[12773,6615],[12941,6745],[13109,6875],[13277,7003],[13445,7127],[13613,7244],[13782,7352],[13950,7451],[14118,7538],[14286,7613],[14454,7676],[14622,7726],[14790,7764],[14958,7791],[15126,7807],[15294,7814],[15462,7814],[15630,7809],[15798,7800],[15966,7791],[16134,7783],[16302,7779],[16471,7781],[16639,7792],[16807,7814],[16975,7849],[17143,7899],[17311,7964],[17479,8048],[17647,8149],[17815,8269],[17983,8407],[18151,8564],[18319,8738],[18487,8929],[18656,9134],[18824,9352],[18992,9581],[19160,9818],[19328,10060],[19496,10305],[19664,10549],[19832,10789],[20000,11022]],"roads":[[[0,3200],[4200,4300],[8200,5200],[12000,7600],[15800,11200],[20000,12600]],[[6200,20000],[6900,15500],[8200,11400],[8200,5200]],[[12000,7600],[13800,3400],[14500,0]]],"desa":[{"n":"Desa 01","x":3436,"y":2679},{"n":"Desa 02","x":8414,"y":2407},{"n":"Desa 03","x":12588,"y":1194},{"n":"Desa 04","x":17350,"y":2874},{"n":"Desa 05","x":2098,"y":6727},{"n":"Desa 06","x":7389,"y":6926},{"n":"Desa 07","x":11730,"y":6906},{"n":"Desa 08","x":17371,"y":6795},{"n":"Desa 09","x":1808,"y":11492},{"n":"Desa 10","x":8019,"y":11007},{"n":"Desa 11","x":13014,"y":12961},{"n":"Desa 12","x":17460,"y":12230},{"n":"Desa 13","x":2718,"y":16567},{"n":"Desa 14","x":8206,"y":18083},{"n":"Desa 15","x":12509,"y":17646},{"n":"Desa 16","x":16186,"y":16400}],"clusters":[[6211,9732],[11866,3084],[16938,5215],[15682,5343],[9683,7818],[13854,4280],[11460,10417],[3074,4366],[5119,16767],[6520,17546],[6715,8870],[14773,13598],[10337,1542],[4542,5639],[3446,16792],[10361,2512],[2896,15840],[14118,11232],[16584,6634],[5310,6614],[5779,7868],[14786,4450],[2742,6528],[8844,16590],[7043,7446],[14708,5623],[7714,17300],[8714,17558],[10682,11470],[17441,4386],[9961,19225],[6511,6104],[7794,8394],[4732,17444],[9496,1817],[18267,5196],[14100,12233],[16312,14473],[4445,6899],[13173,3941],[9040,18184],[6103,18122],[14727,10436],[1232,15189],[15513,11802],[9944,9458],[6739,16247],[2411,5432],[17937,13788],[4250,16547],[13755,3301],[4242,8482],[12705,10634],[16972,13432],[5322,17957],[3588,7895],[16281,12816],[5116,7491],[11452,1950],[15843,2394]],"wells":[[6381,9896,0],[6142,9552,0],[6044,9843,0],[6244,10001,0],[6119,9852,0],[6388,9751,0],[6263,9821,0],[6364,9779,0],[6029,9662,0],[6057,9843,0],[5952,9686,0],[6124,9788,0],[6182,9941,0],[6399,9507,0],[6185,9878,0],[5930,9768,0],[6208,9857,0],[6040,9971,0],[6276,9517,0],[6398,9873,0],[6264,9741,0],[6310,9596,0],[6146,9954,0],[6037,9684,0],[6281,9605,0],[5942,9719,0],[12121,3093,1],[11944,2858,1],[11598,2975,1],[11647,2975,1],[11683,3119,1],[11926,3168,1],[12044,3148,1],[11862,2789,1],[11700,2981,1],[11935,3093,1],[11991,2820,1],[11638,3210,1],[11816,3298,1],[11733,3171,1],[11786,2954,1],[11713,2947,1],[11790,3119,1],[11876,2822,1],[11989,2846,1],[11614,3044,1],[11665,2909,1],[11936,3139,1],[12045,3097,1],[11688,3263,1],[16952,5056,2],[17018,5234,2],[16933,5433,2],[16838,5136,2],[16759,5098,2],[17121,5060,2],[17072,5374,2],[17061,5052,2],[16962,5366,2],[17122,5295,2],[16905,5500,2],[16756,4979,2],[17188,5308,2],[16750,5190,2],[16785,5389,2],[16788,5223,2],[17029,5374,2],[16835,5474,2],[16996,5119,2],[17142,5244,2],[16807,5110,2],[17003,5354,2],[17063,5436,2],[16866,5113,2],[17038,5155,2],[17118,5051,2],[15590,5291,3],[15443,5383,3],[15673,5256,3],[15429,5355,3],[15563,5271,3],[15560,5596,3],[15719,5565,3],[15496,5353,3],[15880,5298,3],[15884,5532,3],[15398,5308,3],[15676,5200,3],[15719,5448,3],[15798,5352,3],[15621,5151,3],[15563,5094,3],[15573,5436,3],[15552,5202,3],[15720,5214,3],[15731,5338,3],[9502,7804,4],[9768,7729,4],[9738,7889,4],[9466,7618,4],[9824,7825,4],[9697,7955,4],[9425,7755,4],[9440,7842,4],[9604,7586,4],[9795,7993,4],[9755,7970,4],[9567,7602,4],[9696,7776,4],[9870,7762,4],[9497,7638,4],[9662,8028,4],[9755,7697,4],[9556,7591,4],[9413,7885,4],[9899,8021,4],[9742,8098,4],[9481,7619,4],[9736,7948,4],[9834,7733,4],[9622,7923,4],[9472,7876,4],[9696,7684,4],[9764,7946,4],[9893,7846,4],[9900,7866,4],[9801,7681,4],[9862,7927,4],[9672,7700,4],[13993,4507,5],[13589,4210,5],[13664,4486,5],[13641,4243,5],[14103,4391,5],[14092,4390,5],[14102,4234,5],[13983,4053,5],[14077,4221,5],[13661,4189,5],[13996,4449,5],[13841,4268,5],[13793,4142,5],[13748,4171,5],[14126,4256,5],[14016,4477,5],[13819,4192,5],[13940,4191,5],[13920,4517,5],[14076,4107,5],[11270,10536,6],[11333,10486,6],[11297,10191,6],[11252,10570,6],[11473,10514,6],[11651,10488,6],[11421,10217,6],[11352,10327,6],[11196,10535,6],[11581,10481,6],[11618,10408,6],[11342,10595,6],[11448,10703,6],[11252,10562,6],[11604,10357,6],[11195,10286,6],[11526,10321,6],[11264,10438,6],[11536,10191,6],[11265,10489,6],[11680,10300,6],[11738,10416,6],[11338,10261,6],[11655,10273,6],[11669,10630,6],[3199,4314,7],[3178,4581,7],[3303,4242,7],[3114,4236,7],[2811,4343,7],[3254,4383,7],[2858,4454,7],[3340,4337,7],[3110,4076,7],[3021,4458,7],[3189,4543,7],[3037,4331,7],[2886,4185,7],[3003,4223,7],[2934,4221,7],[2993,4356,7],[3161,4268,7],[3145,4138,7],[3060,4135,7],[3173,4199,7],[2886,4391,7],[3266,4287,7],[3089,4616,7],[3097,4561,7],[3280,4352,7],[5120,16607,8],[5167,16543,8],[5134,17021,8],[4966,16530,8],[5210,16631,8],[4897,16921,8],[5137,16843,8],[5167,16547,8],[5124,16798,8],[5017,16671,8],[5051,16865,8],[5088,16471,8],[5077,16866,8],[5025,16822,8],[4909,16604,8],[4951,16528,8],[5288,16536,8],[5165,16522,8],[5319,16960,8],[5176,16827,8],[4966,16825,8],[5206,16955,8],[6493,17320,9],[6378,17453,9],[6516,17838,9],[6792,17466,9],[6627,17708,9],[6487,17531,9],[6547,17482,9],[6423,17478,9],[6542,17574,9],[6527,17507,9],[6324,17479,9],[6259,17442,9],[6436,17283,9],[6387,17573,9],[6505,17758,9],[6580,17574,9],[6635,17320,9],[6777,17574,9],[6644,17603,9],[6516,17257,9],[6511,17279,9],[6795,17449,9],[6988,8960,10],[6536,8912,10],[6908,8846,10],[6602,8741,10],[6739,9054,10],[6453,8979,10],[6860,8642,10],[6829,8696,10],[6605,8780,10],[6768,8753,10],[6785,8872,10],[6729,8578,10],[6653,8577,10],[6608,8970,10],[6755,8779,10],[6553,8730,10],[6864,8817,10],[6971,8999,10],[6620,8922,10],[6753,8966,10],[6845,8616,10],[6680,8828,10],[6889,9019,10],[6701,8768,10],[14740,13344,11],[15011,13518,11],[14908,13454,11],[15040,13549,11],[14905,13714,11],[14773,13486,11],[14739,13438,11],[14735,13739,11],[14711,13689,11],[14650,13686,11],[14499,13595,11],[14660,13857,11],[14544,13571,11],[14744,13554,11],[14773,13848,11],[15038,13492,11],[14800,13652,11],[14623,13396,11],[14855,13487,11],[14498,13550,11],[14737,13623,11],[14747,13441,11],[14712,13776,11],[14992,13546,11],[14658,13476,11],[14871,13466,11],[14895,13409,11],[15028,13452,11],[10119,1368,12],[10194,1510,12],[10611,1470,12],[10127,1365,12],[10108,1401,12],[10497,1424,12],[10082,1496,12],[10275,1778,12],[10088,1427,12],[10274,1348,12],[10426,1279,12],[10562,1460,12],[10495,1578,12],[10182,1586,12],[10198,1307,12],[10432,1810,12],[10213,1803,12],[10402,1284,12],[10399,1752,12],[10273,1379,12],[10185,1639,12],[10379,1507,12],[10222,1714,12],[10444,1583,12],[10154,1518,12],[10603,1450,12],[10166,1620,12],[10237,1290,12],[10440,1286,12],[4628,5902,13],[4734,5597,13],[4543,5584,13],[4521,5711,13],[4593,5921,13],[4342,5450,13],[4636,5917,13],[4470,5673,13],[4436,5589,13],[4678,5859,13],[4684,5449,13],[4269,5707,13],[4395,5700,13],[4294,5693,13],[4348,5705,13],[4592,5810,13],[4557,5849,13],[4623,5721,13],[3232,16777,14],[3595,16874,14],[3402,16844,14],[3280,17039,14],[3432,16810,14],[3625,16571,14],[3426,16973,14],[3292,16868,14],[3326,16677,14],[3680,16801,14],[3348,16681,14],[3415,16582,14],[3388,16845,14],[3267,16913,14],[3490,16836,14],[3514,16669,14],[3388,16599,14],[3562,16685,14],[3576,17060,14],[3307,16969,14],[3540,16869,14],[3257,16669,14],[3178,16727,14],[3505,16887,14],[3629,16937,14],[3655,16808,14],[3495,16691,14],[3266,16858,14],[3399,16580,14],[3445,16808,14],[3479,16824,14],[10241,2649,15],[10349,2705,15],[10240,2291,15],[10448,2432,15],[10622,2392,15],[10464,2740,15],[10253,2653,15],[10451,2349,15],[10340,2728,15],[10570,2547,15],[10184,2330,15],[10232,2631,15],[10314,2794,15],[10492,2500,15],[10380,2467,15],[10282,2340,15],[10401,2767,15],[10318,2797,15],[10376,2399,15],[10457,2632,15],[10169,2299,15],[10523,2551,15],[10191,2364,15],[10548,2706,15],[10167,2622,15],[10612,2559,15],[2878,15804,16],[2870,15804,16],[2844,15629,16],[3072,15637,16],[2956,15549,16],[3165,15901,16],[2817,15671,16],[3038,16053,16],[3067,15628,16],[3042,15915,16],[2960,15976,16],[2708,15762,16],[3156,15972,16],[2689,15936,16],[3135,15903,16],[2924,15592,16],[2946,15901,16],[3064,16075,16],[2757,15889,16],[2820,15760,16],[3031,15853,16],[2857,15698,16],[3085,15830,16],[2802,15611,16],[2875,15645,16],[2704,16006,16],[2791,15946,16],[2861,16035,16],[2940,15768,16],[3002,15882,16],[13932,11127,17],[14054,11422,17],[13879,11200,17],[14379,11154,17],[14114,11226,17],[14056,11165,17],[14252,10968,17],[14190,11294,17],[14278,11413,17],[14115,11015,17],[14305,11368,17],[13994,11475,17],[14024,11203,17],[14002,11315,17],[14249,11218,17],[14347,11186,17],[14248,11132,17],[13907,11312,17],[14087,11403,17],[14211,11047,17],[13866,11324,17],[14301,11256,17],[16460,6732,18],[16625,6925,18],[16603,6730,18],[16452,6463,18],[16633,6745,18],[16550,6710,18],[16444,6747,18],[16767,6415,18],[16404,6699,18],[16574,6367,18],[16571,6540,18],[16535,6847,18],[16379,6687,18],[16613,6533,18],[16340,6732,18],[16560,6597,18],[16402,6768,18],[16634,6514,18],[16848,6665,18],[16703,6728,18],[16425,6537,18],[16588,6794,18],[16743,6515,18],[16594,6395,18],[16564,6505,18],[16381,6736,18],[16551,6439,18],[16374,6712,18],[5305,6380,19],[5023,6537,19],[5282,6848,19],[5596,6555,19],[5230,6459,19],[5552,6553,19],[5076,6624,19],[5407,6557,19],[5272,6693,19],[5379,6832,19],[5047,6642,19],[5021,6645,19],[5186,6590,19],[5251,6796,19],[5052,6621,19],[5272,6652,19],[5265,6667,19],[5283,6841,19],[5507,6491,19],[5381,6830,19],[5114,6426,19],[5557,6638,19],[5406,6393,19],[5546,7832,20],[5695,7915,20],[5990,7954,20],[5728,7582,20],[5840,7702,20],[5864,7874,20],[5925,7758,20],[5694,7727,20],[5854,8142,20],[5916,7733,20],[5721,8109,20],[5582,7842,20],[5734,8158,20],[5897,8092,20],[5520,7886,20],[5622,7686,20],[5754,7884,20],[5860,7961,20],[5912,8055,20],[5894,7648,20],[5527,7851,20],[5607,7970,20],[6027,7765,20],[5568,7895,20],[5609,7907,20],[5864,7768,20],[5738,8016,20],[5784,8137,20],[5571,7963,20],[5804,7609,20],[14781,4521,21],[14959,4436,21],[14946,4389,21],[14918,4623,21],[14819,4673,21],[15021,4296,21],[15010,4384,21],[14678,4678,21],[14709,4365,21],[14804,4543,21],[14907,4247,21],[14617,4585,21],[14848,4344,21],[14755,4259,21],[14810,4634,21],[14904,4565,21],[2482,6454,22],[2704,6255,22],[2786,6790,22],[2897,6487,22],[2590,6745,22],[2582,6679,22],[2592,6593,22],[2880,6310,22],[2551,6339,22],[2653,6480,22],[2792,6402,22],[2796,6287,22],[2999,6648,22],[2909,6585,22],[2674,6460,22],[2924,6406,22],[2646,6365,22],[2884,6333,22],[2996,6502,22],[2937,6750,22],[2875,6483,22],[2816,6536,22],[8747,16453,23],[9062,16476,23],[8982,16333,23],[8614,16452,23],[9001,16681,23],[9046,16750,23],[8652,16396,23],[8942,16606,23],[8885,16784,23],[8924,16359,23],[8583,16689,23],[8870,16721,23],[8614,16434,23],[8850,16357,23],[8811,16827,23],[9014,16774,23],[8942,16612,23],[8611,16452,23],[9032,16560,23],[8705,16720,23],[8957,16446,23],[8843,16688,23],[8733,16845,23],[8803,16435,23],[7135,7420,24],[7230,7539,24],[7276,7288,24],[7120,7530,24],[6809,7360,24],[6956,7537,24],[7039,7184,24],[6872,7518,24],[6991,7606,24],[7037,7239,24],[7084,7225,24],[6894,7244,24],[6867,7575,24],[6944,7481,24],[6919,7554,24],[7169,7679,24],[7203,7254,24],[6944,7684,24],[7239,7472,24],[7326,7436,24],[6996,7469,24],[7196,7700,24],[7159,7241,24],[7033,7170,24],[14642,5515,25],[14599,5808,25],[14494,5823,25],[14656,5904,25],[14511,5429,25],[14589,5735,25],[14899,5829,25],[14787,5535,25],[14834,5780,25],[14887,5633,25],[14831,5756,25],[14982,5538,25],[14732,5693,25],[14604,5517,25],[15003,5593,25],[14951,5554,25],[14647,5623,25],[14619,5339,25],[14789,5797,25],[14607,5346,25],[14477,5440,25],[14571,5643,25],[7872,17301,26],[7740,17332,26],[7634,17324,26],[7601,17032,26],[7827,17383,26],[7912,17237,26],[7842,17511,26],[7829,17468,26],[7659,17529,26],[7972,17382,26],[7612,17542,26],[7698,17021,26],[7550,17379,26],[7733,17105,26],[7569,17151,26],[7973,17368,26],[7708,17050,26],[7875,17398,26],[7769,17060,26],[7598,17079,26],[7644,17302,26],[7774,17536,26],[7494,17274,26],[8640,17594,27],[8676,17408,27],[8859,17322,27],[8919,17754,27],[8706,17358,27],[8785,17731,27],[8886,17532,27],[8694,17550,27],[8774,17393,27],[8732,17352,27],[8742,17718,27],[8479,17704,27],[8578,17532,27],[8520,17692,27],[8658,17354,27],[8734,17603,27],[8584,17613,27],[8560,17461,27],[8617,17403,27],[8539,17596,27],[8790,17734,27],[8852,17563,27],[8784,17818,27],[8901,17476,27],[8756,17571,27],[10456,11287,28],[10858,11245,28],[10866,11585,28],[10959,11584,28],[10863,11527,28],[10761,11362,28],[10572,11748,28],[10646,11754,28],[10724,11343,28],[10500,11293,28],[10845,11628,28],[10940,11440,28],[10891,11476,28],[10943,11347,28],[10635,11744,28],[10586,11639,28],[10891,11578,28],[10619,11511,28],[10686,11638,28],[10922,11447,28],[10714,11579,28],[10721,11177,28],[10909,11642,28],[10977,11459,28],[17439,4479,29],[17192,4543,29],[17439,4593,29],[17240,4498,29],[17463,4413,29],[17260,4471,29],[17315,4406,29],[17254,4483,29],[17161,4328,29],[17502,4657,29],[17358,4420,29],[17411,4662,29],[17171,4289,29],[17306,4627,29],[17321,4281,29],[17211,4365,29],[17403,4312,29],[17404,4497,29],[17488,4484,29],[17573,4565,29],[17252,4404,29],[17501,4423,29],[17321,4471,29],[17716,4278,29],[17443,4244,29],[17366,4154,29],[10213,19231,30],[9799,19370,30],[9943,19275,30],[9725,19161,30],[10227,19147,30],[9792,19026,30],[9832,18989,30],[10128,19319,30],[10012,19074,30],[9962,19220,30],[9952,19493,30],[9964,19271,30],[10042,19320,30],[9851,19196,30],[9868,18968,30],[10186,19197,30],[9916,19139,30],[10034,19233,30],[9764,19354,30],[9949,19420,30],[10186,19029,30],[6736,6096,31],[6338,6191,31],[6722,6064,31],[6677,6308,31],[6502,6128,31],[6284,5973,31],[6576,5877,31],[6291,6010,31],[6338,6225,31],[6641,5976,31],[6468,6247,31],[6479,5997,31],[6510,6270,31],[6451,5845,31],[6435,6186,31],[6365,6272,31],[6483,6261,31],[6400,6310,31],[6355,6216,31],[6468,6313,31],[6625,6287,31],[6333,5966,31],[8022,8393,32],[7690,8527,32],[8057,8379,32],[7856,8388,32],[7654,8411,32],[7994,8583,32],[7923,8340,32],[7997,8330,32],[8042,8328,32],[7687,8357,32],[7891,8344,32],[7711,8266,32],[7779,8489,32],[7642,8365,32],[7892,8649,32],[7771,8502,32],[7958,8484,32],[7695,8195,32],[7797,8184,32],[7715,8633,32],[7902,8172,32],[7982,8449,32],[7685,8457,32],[7667,8276,32],[4955,17570,33],[4845,17403,33],[4879,17335,33],[4966,17428,33],[4789,17327,33],[5003,17480,33],[4940,17579,33],[4799,17554,33],[4491,17462,33],[5010,17552,33],[4717,17370,33],[4761,17477,33],[4468,17422,33],[4553,17520,33],[4786,17237,33],[4491,17411,33],[4955,17607,33],[5007,17504,33],[4776,17340,33],[4527,17256,33],[9391,1724,34],[9404,1678,34],[9636,2052,34],[9390,1972,34],[9309,1718,34],[9613,2016,34],[9337,1624,34],[9285,2009,34],[9459,1711,34],[9670,1631,34],[9547,1523,34],[9510,2115,34],[9488,2087,34],[9584,1746,34],[9205,1821,34],[9676,1820,34],[9685,1938,34],[9730,1827,34],[9463,1572,34],[9471,2078,34],[9665,1829,34],[9472,1673,34],[9422,1952,34],[9397,1868,34],[9357,1682,34],[9344,1970,34],[9362,1896,34],[18362,5163,35],[18416,5272,35],[18397,5030,35],[18163,5308,35],[18184,5396,35],[18343,5096,35],[18013,5350,35],[18114,5154,35],[18300,5411,35],[18057,5040,35],[18062,5183,35],[17983,5221,35],[18311,5460,35],[17970,5240,35],[18454,5215,35],[18022,5302,35],[18439,5064,35],[18351,5186,35],[18343,4912,35],[18027,5169,35],[18461,5135,35],[18266,5345,35],[17981,5242,35],[18329,5486,35],[18327,5130,35],[18256,5481,35],[18120,5212,35],[18458,5383,35],[18444,5335,35],[18438,5147,35],[14215,12266,36],[14225,12046,36],[13956,12293,36],[14094,12040,36],[13845,12080,36],[14056,12339,36],[14156,12402,36],[13830,12357,36],[14191,12060,36],[14180,12374,36],[13993,12490,36],[14360,12162,36],[14014,12236,36],[14279,12320,36],[14010,12418,36],[13905,12102,36],[14111,12146,36],[14248,12117,36],[13991,12265,36],[14140,12455,36],[14343,12289,36],[13978,12454,36],[14043,12215,36],[13995,12228,36],[13836,12103,36],[16141,14408,37],[16277,14742,37],[16222,14744,37],[16348,14300,37],[16325,14175,37],[16305,14260,37],[16374,14651,37],[16421,14696,37],[16441,14260,37],[16513,14659,37],[16433,14493,37],[16537,14482,37],[16410,14731,37],[16271,14480,37],[16474,14451,37],[16206,14741,37],[16328,14475,37],[16253,14606,37],[16330,14207,37],[16273,14371,37],[16145,14458,37],[16190,14601,37],[16311,14379,37],[16362,14208,37],[16141,14598,37],[16419,14516,37],[16164,14436,37],[16022,14438,37],[16527,14559,37],[4310,6746,38],[4350,6675,38],[4660,7105,38],[4559,6916,38],[4651,6770,38],[4373,7072,38],[4387,6681,38],[4303,6993,38],[4521,6951,38],[4346,7004,38],[4476,6862,38],[4206,6810,38],[4620,7072,38],[4273,6897,38],[4386,6707,38],[4247,6696,38],[4222,6982,38],[4290,6655,38],[4208,6860,38],[4671,6838,38],[13036,3995,39],[13434,3985,39],[13422,4018,39],[13206,4156,39],[13347,4052,39],[13006,3864,39],[13277,3867,39],[13039,3708,39],[13166,4154,39],[13049,4213,39],[13346,3776,39],[13437,4042,39],[13362,3767,39],[13189,3866,39],[12877,3930,39],[13197,4172,39],[13191,4172,39],[13331,4025,39],[13267,3838,39],[13144,3864,39],[13157,4041,39],[13068,4035,39],[13327,3717,39],[13083,3982,39],[9114,18100,40],[9008,18125,40],[8787,18142,40],[9260,18275,40],[8964,18291,40],[8958,18040,40],[9227,18139,40],[8832,18118,40],[8926,18391,40],[9295,18285,40],[9089,18377,40],[9287,18051,40],[8939,18418,40],[9200,18140,40],[9093,17946,40],[9236,18250,40],[9222,18160,40],[8949,18144,40],[8770,18219,40],[8766,18065,40],[9087,17957,40],[9199,17986,40],[8951,18371,40],[8956,17950,40],[6217,18327,41],[6393,18092,41],[6144,17886,41],[6189,17953,41],[6095,17959,41],[6280,18022,41],[6147,18310,41],[6210,18331,41],[6035,18374,41],[6064,18367,41],[6275,18033,41],[6069,18413,41],[6382,18078,41],[6215,18012,41],[6316,18138,41],[5981,17992,41],[6179,17938,41],[5998,17895,41],[6276,18310,41],[6108,18228,41],[6296,18255,41],[6018,17946,41],[6163,18160,41],[6109,18111,41],[5902,18220,41],[14653,10401,42],[14781,10728,42],[14880,10552,42],[14779,10523,42],[14927,10361,42],[14751,10290,42],[14502,10463,42],[14601,10275,42],[14558,10662,42],[14654,10206,42],[14569,10654,42],[14546,10558,42],[14566,10330,42],[14708,10349,42],[14831,10265,42],[14916,10562,42],[14638,10222,42],[14850,10195,42],[14616,10471,42],[14672,10341,42],[14961,10508,42],[14791,10480,42],[14872,10254,42],[14957,10386,42],[14936,10308,42],[14853,10660,42],[14795,10442,42],[14482,10349,42],[1090,15023,43],[988,15353,43],[1070,15269,43],[1136,14913,43],[1412,15216,43],[1395,15179,43],[1113,15142,43],[1155,15277,43],[1481,15156,43],[1104,15229,43],[1369,15133,43],[1454,15230,43],[1432,15115,43],[1480,15023,43],[1324,15019,43],[1334,15079,43],[1401,15005,43],[1091,15394,43],[1436,15404,43],[992,15341,43],[1459,15140,43],[947,15216,43],[1107,15262,43],[1292,15284,43],[1080,15241,43],[1344,15378,43],[1304,15464,43],[15351,11916,44],[15548,11877,44],[15467,12040,44],[15461,11721,44],[15633,12059,44],[15625,11595,44],[15554,11836,44],[15318,11964,44],[15321,11716,44],[15592,12044,44],[15262,11833,44],[15797,11806,44],[15618,11892,44],[15730,11872,44],[15269,11727,44],[15252,11916,44],[15308,11877,44],[15511,11663,44],[15572,11865,44],[15552,12011,44],[15710,11796,44],[15344,11733,44],[15684,11929,44],[15787,11879,44],[15500,11637,44],[15752,11745,44],[15578,11533,44],[15714,11588,44],[15664,11896,44],[15768,11869,44],[15399,11837,44],[15636,11932,44],[15781,11773,44],[15417,11777,44],[15580,11946,44],[15260,11707,44],[15369,11983,44],[15554,11787,44],[15733,11772,44],[9760,9527,45],[9885,9409,45],[9825,9556,45],[10203,9495,45],[10036,9476,45],[9981,9392,45],[10004,9254,45],[9946,9360,45],[9946,9580,45],[10152,9272,45],[9683,9480,45],[9996,9435,45],[10047,9708,45],[9842,9605,45],[10066,9561,45],[10070,9387,45],[9988,9539,45],[10131,9244,45],[10002,9650,45],[10013,9269,45],[10203,9548,45],[10154,9553,45],[6567,16175,46],[6876,16027,46],[6907,16167,46],[6600,16014,46],[6780,16512,46],[6817,16392,46],[6750,16386,46],[6868,16265,46],[6795,16178,46],[6685,16071,46],[6837,16480,46],[6642,16040,46],[6864,16342,46],[6631,16462,46],[6917,16240,46],[6612,16335,46],[6889,16410,46],[6639,16050,46],[6557,16102,46],[6525,16403,46],[6678,15999,46],[6936,16025,46],[6752,16313,46],[7024,16311,46],[6828,16462,46],[6590,16445,46],[6590,16138,46],[2466,5624,47],[2301,5246,47],[2517,5654,47],[2408,5432,47],[2526,5313,47],[2573,5197,47],[2505,5640,47],[2362,5706,47],[2362,5399,47],[2512,5670,47],[2594,5236,47],[2675,5402,47],[2390,5646,47],[2461,5564,47],[2443,5450,47],[2364,5679,47],[2142,5464,47],[2425,5354,47],[2470,5452,47],[2329,5510,47],[17764,13769,48],[17943,13542,48],[17695,13839,48],[17704,13849,48],[18012,13924,48],[17758,13926,48],[18136,13670,48],[17716,13862,48],[17730,13816,48],[18050,13783,48],[17932,13965,48],[18175,13788,48],[18095,13813,48],[18116,13829,48],[18082,13562,48],[17954,13793,48],[17927,13521,48],[18051,13672,48],[17674,13680,48],[17702,13658,48],[17917,13783,48],[18090,13909,48],[17885,13790,48],[17785,13899,48],[17757,13696,48],[18131,13867,48],[17770,13578,48],[17958,13656,48],[17644,13732,48],[18102,13701,48],[18066,13599,48],[4184,16530,49],[4328,16676,49],[4286,16565,49],[4336,16423,49],[4121,16364,49],[4292,16491,49],[4331,16809,49],[4400,16781,49],[4478,16444,49],[4180,16356,49],[4394,16612,49],[4048,16552,49],[4048,16673,49],[4254,16406,49],[4421,16489,49],[4332,16581,49],[4426,16704,49],[4194,16563,49],[4052,16570,49],[4266,16598,49],[4382,16295,49],[4095,16784,49],[4144,16426,49],[4032,16469,49],[4002,16406,49],[4481,16578,49],[4209,16436,49],[4276,16394,49],[4385,16592,49],[13950,3394,50],[13574,3366,50],[13700,3523,50],[13818,3398,50],[13986,3434,50],[13940,3185,50],[13489,3356,50],[13849,3567,50],[13754,3374,50],[13697,3485,50],[13487,3366,50],[13522,3186,50],[13922,3487,50],[13646,3258,50],[13708,3142,50],[13648,3204,50],[13970,3439,50],[14050,3327,50],[13577,3071,50],[13939,3351,50],[4420,8553,51],[3973,8537,51],[4076,8287,51],[4087,8231,51],[4388,8347,51],[4272,8296,51],[4157,8252,51],[4236,8383,51],[4372,8558,51],[4060,8273,51],[4177,8502,51],[4317,8703,51],[4300,8699,51],[4270,8367,51],[4051,8296,51],[4424,8546,51],[4200,8371,51],[3950,8422,51],[4436,8656,51],[4440,8565,51],[4393,8612,51],[4295,8279,51],[3950,8495,51],[4071,8337,51],[4117,8714,51],[4256,8341,51],[4317,8762,51],[4448,8287,51],[12887,10544,52],[12777,10822,52],[12965,10515,52],[12787,10758,52],[12775,10476,52],[12650,10903,52],[12875,10808,52],[12934,10776,52],[12984,10664,52],[12508,10620,52],[12617,10568,52],[12893,10691,52],[12709,10790,52],[12689,10903,52],[12913,10506,52],[12707,10780,52],[12968,10604,52],[12931,10449,52],[12961,10515,52],[12673,10929,52],[12500,10711,52],[12927,10823,52],[12990,10634,52],[12819,10506,52],[12518,10467,52],[12481,10707,52],[12750,10573,52],[16949,13645,53],[16808,13532,53],[16826,13570,53],[17184,13234,53],[16834,13547,53],[17246,13467,53],[16892,13322,53],[16813,13436,53],[17074,13572,53],[17098,13504,53],[17231,13403,53],[16931,13434,53],[16739,13337,53],[17088,13191,53],[16954,13177,53],[16982,13339,53],[17016,13458,53],[17141,13650,53],[16847,13618,53],[16877,13512,53],[5291,18205,54],[5074,18124,54],[5260,17918,54],[5232,18198,54],[5550,17903,54],[5396,17809,54],[5454,18029,54],[5151,18092,54],[5356,18192,54],[5202,17776,54],[5090,17858,54],[5277,18051,54],[5352,17812,54],[5316,17711,54],[5426,18216,54],[5368,18108,54],[5214,17987,54],[5068,17881,54],[5330,18169,54],[5299,17846,54],[5163,17743,54],[5198,18214,54],[5502,17766,54],[5398,17929,54],[5468,17837,54],[5479,17994,54],[5070,17888,54],[5564,17801,54],[3724,8122,55],[3742,7726,55],[3691,8103,55],[3652,7945,55],[3742,7937,55],[3525,7994,55],[3441,8150,55],[3663,7834,55],[3360,7862,55],[3371,8025,55],[3792,7764,55],[3493,7700,55],[3578,8091,55],[3748,8028,55],[3550,7658,55],[3667,7973,55],[3752,7849,55],[3867,7832,55],[3626,7834,55],[3536,8171,55],[3376,7849,55],[3574,7671,55],[3796,7815,55],[16290,12922,56],[16467,12738,56],[16457,12913,56],[16237,13095,56],[16308,12558,56],[16433,13068,56],[16358,12821,56],[16244,13001,56],[16554,12795,56],[16126,12964,56],[16074,12854,56],[16139,13017,56],[16167,12793,56],[16238,13112,56],[16051,12963,56],[16351,12764,56],[16324,12899,56],[5175,7228,57],[5350,7364,57],[4882,7318,57],[4910,7320,57],[4909,7671,57],[5077,7770,57],[5121,7737,57],[5215,7583,57],[5332,7655,57],[5358,7447,57],[5029,7541,57],[4944,7329,57],[5087,7208,57],[4939,7602,57],[5245,7580,57],[5378,7621,57],[5056,7206,57],[4912,7438,57],[4966,7546,57],[4940,7274,57],[5191,7707,57],[5209,7444,57],[4937,7383,57],[4902,7603,57],[4933,7505,57],[11535,1900,58],[11609,1808,58],[11402,2016,58],[11523,1863,58],[11179,2003,58],[11415,1979,58],[11268,2184,58],[11506,2002,58],[11275,1873,58],[11293,2031,58],[11628,2051,58],[11584,1991,58],[11496,2002,58],[11502,1687,58],[11708,1898,58],[11421,1818,58],[11395,2168,58],[11665,2019,58],[11596,2002,58],[11558,1709,58],[11447,1859,58],[11498,2076,58],[11489,2040,58],[11452,2107,58],[11524,1795,58],[11375,2156,58],[11649,1881,58],[11201,2010,58],[15662,2270,59],[15965,2219,59],[15737,2433,59],[15798,2488,59],[15859,2281,59],[15922,2373,59],[15853,2548,59],[15996,2586,59],[15688,2161,59],[15663,2243,59],[16003,2246,59],[15670,2442,59],[15700,2188,59],[16024,2368,59],[15809,2557,59],[15916,2456,59],[15906,2502,59],[15740,2404,59],[15779,2208,59],[15923,2428,59],[15855,2641,59],[15772,2238,59],[15956,2413,59],[15723,2547,59]],"events":[{"id":"K-001","kind":"sumur_ilegal","x":3242,"y":4924,"month":1,"dmin":344,"desa":"Desa 05","area_ha":0.285,"u_det":0.8391,"lag":1,"dVH":-3.4,"dNDVI":-0.52},{"id":"K-002","kind":"sumur_ilegal","x":1324,"y":4873,"month":8,"dmin":1009,"desa":"Desa 05","area_ha":0.468,"u_det":0.4892,"lag":1,"dVH":-4.4,"dNDVI":-0.51},{"id":"K-003","kind":"sumur_ilegal","x":16038,"y":13048,"month":6,"dmin":87,"desa":"Desa 12","area_ha":0.071,"u_det":0.7624,"lag":2,"dVH":-5.3,"dNDVI":-0.53},{"id":"K-004","kind":"sumur_ilegal","x":18572,"y":4285,"month":12,"dmin":668,"desa":"Desa 04","area_ha":0.313,"u_det":0.1653,"lag":2,"dVH":-3.6,"dNDVI":-0.38},{"id":"K-005","kind":"sumur_ilegal","x":16466,"y":14210,"month":4,"dmin":55,"desa":"Desa 16","area_ha":0.064,"u_det":0.9453,"lag":1,"dVH":-4.0,"dNDVI":-0.45},{"id":"K-006","kind":"sumur_ilegal","x":7205,"y":9348,"month":1,"dmin":420,"desa":"Desa 10","area_ha":0.287,"u_det":0.6641,"lag":2,"dVH":-4.1,"dNDVI":-0.55},{"id":"K-007","kind":"sumur_ilegal","x":7589,"y":8932,"month":12,"dmin":324,"desa":"Desa 06","area_ha":0.025,"u_det":0.8888,"lag":1,"dVH":-4.7,"dNDVI":-0.48},{"id":"K-008","kind":"sumur_ilegal","x":3544,"y":3516,"month":2,"dmin":709,"desa":"Desa 01","area_ha":0.099,"u_det":0.5712,"lag":1,"dVH":-6.0,"dNDVI":-0.54},{"id":"K-009","kind":"sumur_ilegal","x":4659,"y":9475,"month":7,"dmin":791,"desa":"Desa 09","area_ha":0.167,"u_det":0.6862,"lag":2,"dVH":-5.9,"dNDVI":-0.4},{"id":"K-010","kind":"sumur_ilegal","x":7343,"y":16514,"month":3,"dmin":378,"desa":"Desa 14","area_ha":0.169,"u_det":0.8599,"lag":2,"dVH":-3.4,"dNDVI":-0.31},{"id":"K-011","kind":"sumur_ilegal","x":7006,"y":8885,"month":3,"dmin":77,"desa":"Desa 06","area_ha":0.065,"u_det":0.0706,"lag":2,"dVH":-4.4,"dNDVI":-0.49},{"id":"K-012","kind":"sumur_ilegal","x":1288,"y":6158,"month":4,"dmin":1101,"desa":"Desa 05","area_ha":0.145,"u_det":0.7643,"lag":2,"dVH":-5.2,"dNDVI":-0.48},{"id":"K-013","kind":"sumur_ilegal","x":14335,"y":5221,"month":5,"dmin":261,"desa":"Desa 07","area_ha":0.398,"u_det":0.9517,"lag":2,"dVH":-5.0,"dNDVI":-0.54},{"id":"K-014","kind":"sumur_ilegal","x":16855,"y":11308,"month":12,"dmin":1169,"desa":"Desa 12","area_ha":0.174,"u_det":0.7534,"lag":2,"dVH":-4.2,"dNDVI":-0.32},{"id":"K-015","kind":"sumur_ilegal","x":15390,"y":14849,"month":3,"dmin":754,"desa":"Desa 16","area_ha":0.108,"u_det":0.599,"lag":2,"dVH":-5.8,"dNDVI":-0.47},{"id":"K-016","kind":"sumur_ilegal","x":6438,"y":7547,"month":12,"dmin":415,"desa":"Desa 06","area_ha":0.177,"u_det":0.7078,"lag":2,"dVH":-3.8,"dNDVI":-0.52},{"id":"K-017","kind":"sumur_ilegal","x":8695,"y":820,"month":5,"dmin":1029,"desa":"Desa 02","area_ha":0.065,"u_det":0.5652,"lag":2,"dVH":-6.0,"dNDVI":-0.28},{"id":"K-018","kind":"sumur_ilegal","x":16374,"y":6628,"month":5,"dmin":60,"desa":"Desa 08","area_ha":0.027,"u_det":0.1619,"lag":1,"dVH":-3.7,"dNDVI":-0.33},{"id":"K-019","kind":"sumur_ilegal","x":9393,"y":18039,"month":1,"dmin":107,"desa":"Desa 14","area_ha":0.076,"u_det":0.2429,"lag":2,"dVH":-3.3,"dNDVI":-0.33},{"id":"K-020","kind":"sumur_ilegal","x":11178,"y":11576,"month":6,"dmin":220,"desa":"Desa 11","area_ha":0.23,"u_det":0.541,"lag":1,"dVH":-4.2,"dNDVI":-0.51},{"id":"K-021","kind":"penyulingan","x":3002,"y":17648,"month":3,"dmin":669,"desa":"Desa 13","q":0.33,"detections":[[4,1.01],[4,2.52],[5,2.6],[6,2.25],[7,1.36],[8,0.67],[9,2.0],[10,0.55],[11,1.21],[12,1.16]]},{"id":"K-022","kind":"penyulingan","x":18657,"y":8016,"month":9,"dmin":2258,"desa":"Desa 08","q":0.21,"detections":[[10,1.98]]},{"id":"K-023","kind":"penyulingan","x":2914,"y":6584,"month":10,"dmin":6,"desa":"Desa 05","q":0.49,"detections":[[10,1.13],[10,2.35],[11,1.98]]},{"id":"K-024","kind":"penyulingan","x":2674,"y":8054,"month":6,"dmin":698,"desa":"Desa 05","q":0.44,"detections":[[7,2.06],[8,1.58],[9,0.57],[10,1.03],[10,1.85],[12,1.34]]},{"id":"K-025","kind":"penyulingan","x":17128,"y":14480,"month":4,"dmin":591,"desa":"Desa 16","q":0.56,"detections":[[5,2.26],[6,2.7],[6,2.4],[8,2.4],[8,1.21],[9,1.88],[10,2.41],[11,2.2],[12,1.72]]},{"id":"K-026","kind":"penyulingan","x":5380,"y":6726,"month":3,"dmin":104,"desa":"Desa 06","q":0.4,"detections":[[4,0.68],[5,0.66],[5,1.7],[7,1.19],[7,1.77],[7,1.45],[8,1.17],[8,1.43],[9,2.55],[9,2.74],[9,0.58],[10,0.9],[11,2.45]]},{"id":"K-027","kind":"penyulingan","x":11381,"y":3823,"month":1,"dmin":639,"desa":"Desa 03","q":0.75,"detections":[[2,2.7],[3,1.95],[3,0.69],[5,0.96],[6,1.38],[6,0.9],[7,2.0],[7,1.55],[8,2.74],[9,1.71],[9,0.97],[9,0.75],[10,0.91],[10,1.31],[11,2.38],[11,1.14],[12,1.21]]},{"id":"K-028","kind":"penyulingan","x":7265,"y":5903,"month":8,"dmin":563,"desa":"Desa 06","q":0.49,"detections":[[8,2.15],[9,1.98],[9,0.67],[11,2.59],[12,1.09]]},{"id":"K-029","kind":"legal","x":5194,"y":17666,"month":4,"dmin":83,"desa":"Desa 13","area_ha":0.084,"u_det":0.2041,"lag":1,"dVH":-4.4,"dNDVI":-0.27},{"id":"K-030","kind":"legal","x":5535,"y":6499,"month":7,"dmin":29,"desa":"Desa 06","area_ha":0.111,"u_det":0.6723,"lag":1,"dVH":-3.2,"dNDVI":-0.36},{"id":"K-031","kind":"legal","x":11947,"y":3149,"month":8,"dmin":15,"desa":"Desa 03","area_ha":0.122,"u_det":0.708,"lag":1,"dVH":-3.4,"dNDVI":-0.34},{"id":"K-032","kind":"legal","x":12987,"y":10358,"month":2,"dmin":106,"desa":"Desa 11","area_ha":0.09,"u_det":0.75,"lag":1,"dVH":-3.6,"dNDVI":-0.33},{"id":"K-033","kind":"legal","x":4540,"y":6965,"month":7,"dmin":24,"desa":"Desa 05","area_ha":0.152,"u_det":0.5305,"lag":1,"dVH":-4.0,"dNDVI":-0.33},{"id":"K-034","kind":"legal","x":2911,"y":4490,"month":6,"dmin":64,"desa":"Desa 01","area_ha":0.038,"u_det":0.9311,"lag":1,"dVH":-4.7,"dNDVI":-0.31},{"id":"K-035","kind":"legal","x":10449,"y":1321,"month":2,"dmin":36,"desa":"Desa 03","area_ha":0.157,"u_det":0.4871,"lag":1,"dVH":-3.5,"dNDVI":-0.4},{"id":"K-036","kind":"legal","x":16827,"y":13500,"month":9,"dmin":37,"desa":"Desa 12","area_ha":0.09,"u_det":0.2248,"lag":1,"dVH":-3.2,"dNDVI":-0.29},{"id":"K-037","kind":"legal","x":7670,"y":8557,"month":9,"dmin":36,"desa":"Desa 06","area_ha":0.123,"u_det":0.8215,"lag":1,"dVH":-3.6,"dNDVI":-0.37},{"id":"K-038","kind":"legal","x":4440,"y":5555,"month":5,"dmin":34,"desa":"Desa 05","area_ha":0.063,"u_det":0.028,"lag":1,"dVH":-4.3,"dNDVI":-0.34},{"id":"K-039","kind":"legal","x":6244,"y":18035,"month":1,"dmin":30,"desa":"Desa 14","area_ha":0.121,"u_det":0.7728,"lag":1,"dVH":-4.7,"dNDVI":-0.39},{"id":"K-040","kind":"legal","x":2362,"y":5764,"month":9,"dmin":58,"desa":"Desa 05","area_ha":0.19,"u_det":0.2663,"lag":1,"dVH":-4.0,"dNDVI":-0.29},{"id":"K-041","kind":"legal","x":6505,"y":6361,"month":11,"dmin":61,"desa":"Desa 06","area_ha":0.115,"u_det":0.7449,"lag":1,"dVH":-3.6,"dNDVI":-0.37},{"id":"K-042","kind":"legal","x":14857,"y":10147,"month":9,"dmin":48,"desa":"Desa 12","area_ha":0.06,"u_det":0.975,"lag":1,"dVH":-4.3,"dNDVI":-0.4},{"id":"K-043","kind":"legal","x":3275,"y":16954,"month":6,"dmin":36,"desa":"Desa 13","area_ha":0.068,"u_det":0.5666,"lag":1,"dVH":-3.1,"dNDVI":-0.29},{"id":"K-044","kind":"legal","x":16136,"y":14404,"month":11,"dmin":7,"desa":"Desa 16","area_ha":0.058,"u_det":0.2683,"lag":1,"dVH":-4.3,"dNDVI":-0.29},{"id":"K-045","kind":"legal","x":15494,"y":11986,"month":8,"dmin":60,"desa":"Desa 12","area_ha":0.177,"u_det":0.3743,"lag":1,"dVH":-3.9,"dNDVI":-0.3},{"id":"K-046","kind":"legal","x":1369,"y":14982,"month":5,"dmin":39,"desa":"Desa 13","area_ha":0.124,"u_det":0.5416,"lag":1,"dVH":-3.8,"dNDVI":-0.28},{"id":"K-047","kind":"palsu_bukaan","x":3067,"y":1555,"month":6,"dmin":2522,"desa":"Desa 01","r":0.9089,"sebab":"genangan musiman","dVH":-5.2,"dNDVI":-0.26},{"id":"K-048","kind":"palsu_bukaan","x":3396,"y":1245,"month":9,"dmin":2845,"desa":"Desa 01","r":0.3512,"sebab":"pembukaan kebun sawit","dVH":-3.9,"dNDVI":-0.31},{"id":"K-049","kind":"palsu_bukaan","x":1353,"y":19493,"month":9,"dmin":3120,"desa":"Desa 13","r":0.2561,"sebab":"ladang baru","dVH":-4.8,"dNDVI":-0.35},{"id":"K-050","kind":"palsu_bukaan","x":14705,"y":11434,"month":6,"dmin":406,"desa":"Desa 11","r":0.8622,"sebab":"pembukaan kebun sawit","dVH":-4.9,"dNDVI":-0.32},{"id":"K-051","kind":"palsu_bukaan","x":13846,"y":19490,"month":1,"dmin":3635,"desa":"Desa 15","r":0.1925,"sebab":"ladang baru","dVH":-3.7,"dNDVI":-0.49},{"id":"K-052","kind":"palsu_bukaan","x":11393,"y":4860,"month":9,"dmin":1619,"desa":"Desa 07","r":0.2273,"sebab":"panen/peremajaan","dVH":-3.6,"dNDVI":-0.25},{"id":"K-053","kind":"palsu_bukaan","x":5666,"y":4341,"month":9,"dmin":1480,"desa":"Desa 01","r":0.4557,"sebab":"panen/peremajaan","dVH":-4.3,"dNDVI":-0.45},{"id":"K-054","kind":"palsu_bukaan","x":17665,"y":17212,"month":8,"dmin":2780,"desa":"Desa 16","r":0.7548,"sebab":"pembukaan kebun sawit","dVH":-3.9,"dNDVI":-0.29},{"id":"K-055","kind":"palsu_bukaan","x":8186,"y":14790,"month":5,"dmin":1672,"desa":"Desa 14","r":0.2064,"sebab":"genangan musiman","dVH":-3.9,"dNDVI":-0.26},{"id":"K-056","kind":"palsu_bukaan","x":8673,"y":5512,"month":9,"dmin":2022,"desa":"Desa 06","r":0.9829,"sebab":"pembukaan kebun sawit","dVH":-4.8,"dNDVI":-0.35},{"id":"K-057","kind":"palsu_bukaan","x":2127,"y":6914,"month":4,"dmin":493,"desa":"Desa 05","r":0.3423,"sebab":"panen/peremajaan","dVH":-4.7,"dNDVI":-0.45},{"id":"K-058","kind":"palsu_bukaan","x":18499,"y":9622,"month":1,"dmin":3284,"desa":"Desa 12","r":0.3417,"sebab":"pembukaan kebun sawit","dVH":-3.2,"dNDVI":-0.26},{"id":"K-059","kind":"palsu_bukaan","x":4038,"y":5740,"month":12,"dmin":233,"desa":"Desa 05","r":0.723,"sebab":"ladang baru","dVH":-3.5,"dNDVI":-0.3},{"id":"K-060","kind":"palsu_bukaan","x":7563,"y":5238,"month":5,"dmin":1176,"desa":"Desa 06","r":0.9158,"sebab":"pembukaan kebun sawit","dVH":-3.9,"dNDVI":-0.42},{"id":"K-061","kind":"palsu_bukaan","x":8306,"y":17196,"month":7,"dmin":367,"desa":"Desa 14","r":0.3568,"sebab":"pembukaan kebun sawit","dVH":-4.5,"dNDVI":-0.28},{"id":"K-062","kind":"palsu_bukaan","x":12714,"y":11245,"month":5,"dmin":318,"desa":"Desa 11","r":0.3157,"sebab":"panen/peremajaan","dVH":-3.5,"dNDVI":-0.43},{"id":"K-063","kind":"palsu_bukaan","x":5072,"y":5458,"month":7,"dmin":365,"desa":"Desa 06","r":0.8047,"sebab":"ladang baru","dVH":-4.2,"dNDVI":-0.34},{"id":"K-064","kind":"palsu_bukaan","x":10903,"y":883,"month":4,"dmin":614,"desa":"Desa 03","r":0.0653,"sebab":"ladang baru","dVH":-3.6,"dNDVI":-0.42},{"id":"K-065","kind":"palsu_bukaan","x":14870,"y":4192,"month":1,"dmin":66,"desa":"Desa 04","r":0.9313,"sebab":"panen/peremajaan","dVH":-3.8,"dNDVI":-0.48},{"id":"K-066","kind":"palsu_bukaan","x":14814,"y":5633,"month":5,"dmin":73,"desa":"Desa 08","r":0.9744,"sebab":"ladang baru","dVH":-3.3,"dNDVI":-0.39},{"id":"K-067","kind":"palsu_bukaan","x":14994,"y":13826,"month":2,"dmin":143,"desa":"Desa 11","r":0.6172,"sebab":"pembukaan kebun sawit","dVH":-4.6,"dNDVI":-0.31},{"id":"K-068","kind":"palsu_bukaan","x":10719,"y":8917,"month":10,"dmin":669,"desa":"Desa 07","r":0.906,"sebab":"panen/peremajaan","dVH":-3.5,"dNDVI":-0.32},{"id":"K-069","kind":"palsu_bukaan","x":6895,"y":6242,"month":11,"dmin":215,"desa":"Desa 06","r":0.4605,"sebab":"panen/peremajaan","dVH":-4.7,"dNDVI":-0.41},{"id":"K-070","kind":"palsu_bukaan","x":2938,"y":8997,"month":4,"dmin":985,"desa":"Desa 05","r":0.8337,"sebab":"ladang baru","dVH":-5.0,"dNDVI":-0.34},{"id":"K-071","kind":"palsu_bukaan","x":15511,"y":783,"month":8,"dmin":1390,"desa":"Desa 04","r":0.2062,"sebab":"ladang baru","dVH":-4.4,"dNDVI":-0.31},{"id":"K-072","kind":"palsu_bukaan","x":4067,"y":4759,"month":8,"dmin":743,"desa":"Desa 01","r":0.2043,"sebab":"pembukaan kebun sawit","dVH":-4.4,"dNDVI":-0.49},{"id":"K-073","kind":"palsu_bukaan","x":7409,"y":14123,"month":1,"dmin":1961,"desa":"Desa 10","r":0.1355,"sebab":"ladang baru","dVH":-5.5,"dNDVI":-0.43},{"id":"K-074","kind":"palsu_bukaan","x":3454,"y":12149,"month":2,"dmin":3381,"desa":"Desa 09","r":0.9757,"sebab":"ladang baru","dVH":-5.2,"dNDVI":-0.32},{"id":"K-075","kind":"palsu_bukaan","x":12918,"y":12006,"month":3,"dmin":923,"desa":"Desa 11","r":0.4453,"sebab":"panen/peremajaan","dVH":-4.3,"dNDVI":-0.33},{"id":"K-076","kind":"palsu_bukaan","x":16404,"y":13903,"month":3,"dmin":283,"desa":"Desa 12","r":0.6772,"sebab":"panen/peremajaan","dVH":-4.9,"dNDVI":-0.42},{"id":"K-077","kind":"palsu_bukaan","x":18836,"y":11074,"month":8,"dmin":2600,"desa":"Desa 12","r":0.5027,"sebab":"ladang baru","dVH":-5.4,"dNDVI":-0.41},{"id":"K-078","kind":"palsu_bukaan","x":10822,"y":7559,"month":10,"dmin":972,"desa":"Desa 07","r":0.4014,"sebab":"pembukaan kebun sawit","dVH":-5.0,"dNDVI":-0.49},{"id":"K-079","kind":"palsu_bukaan","x":8633,"y":17047,"month":11,"dmin":225,"desa":"Desa 14","r":0.8642,"sebab":"pembukaan kebun sawit","dVH":-4.3,"dNDVI":-0.34},{"id":"K-080","kind":"palsu_bukaan","x":4756,"y":4237,"month":4,"dmin":1215,"desa":"Desa 01","r":0.9946,"sebab":"genangan musiman","dVH":-3.8,"dNDVI":-0.49},{"id":"K-081","kind":"palsu_bukaan","x":9748,"y":3617,"month":7,"dmin":998,"desa":"Desa 02","r":0.0531,"sebab":"panen/peremajaan","dVH":-4.7,"dNDVI":-0.45},{"id":"K-082","kind":"palsu_bukaan","x":16242,"y":6393,"month":8,"dmin":221,"desa":"Desa 08","r":0.9816,"sebab":"genangan musiman","dVH":-3.3,"dNDVI":-0.49},{"id":"K-083","kind":"palsu_bukaan","x":11267,"y":4008,"month":10,"dmin":855,"desa":"Desa 07","r":0.6075,"sebab":"pembukaan kebun sawit","dVH":-4.2,"dNDVI":-0.26},{"id":"K-084","kind":"palsu_bukaan","x":16584,"y":7338,"month":4,"dmin":415,"desa":"Desa 08","r":0.4102,"sebab":"genangan musiman","dVH":-4.7,"dNDVI":-0.42},{"id":"K-085","kind":"palsu_bukaan","x":4129,"y":17189,"month":8,"dmin":403,"desa":"Desa 13","r":0.5389,"sebab":"ladang baru","dVH":-4.3,"dNDVI":-0.26},{"id":"K-086","kind":"palsu_bukaan","x":16349,"y":7606,"month":5,"dmin":735,"desa":"Desa 08","r":0.2255,"sebab":"genangan musiman","dVH":-4.0,"dNDVI":-0.39},{"id":"K-087","kind":"palsu_bukaan","x":11633,"y":8141,"month":6,"dmin":1738,"desa":"Desa 07","r":0.568,"sebab":"genangan musiman","dVH":-4.6,"dNDVI":-0.46},{"id":"K-088","kind":"palsu_bukaan","x":7043,"y":10237,"month":8,"dmin":741,"desa":"Desa 10","r":0.8635,"sebab":"genangan musiman","dVH":-5.0,"dNDVI":-0.33},{"id":"K-089","kind":"palsu_bukaan","x":10467,"y":15377,"month":12,"dmin":1766,"desa":"Desa 15","r":0.0592,"sebab":"ladang baru","dVH":-4.0,"dNDVI":-0.43},{"id":"K-090","kind":"palsu_bukaan","x":874,"y":11389,"month":9,"dmin":3533,"desa":"Desa 09","r":0.814,"sebab":"pembukaan kebun sawit","dVH":-5.1,"dNDVI":-0.43},{"id":"K-091","kind":"palsu_bukaan","x":5431,"y":17956,"month":10,"dmin":42,"desa":"Desa 14","r":0.1939,"sebab":"genangan musiman","dVH":-5.5,"dNDVI":-0.32},{"id":"K-092","kind":"palsu_bukaan","x":1326,"y":7775,"month":9,"dmin":1630,"desa":"Desa 05","r":0.4867,"sebab":"genangan musiman","dVH":-3.4,"dNDVI":-0.33},{"id":"K-093","kind":"palsu_bukaan","x":5350,"y":4570,"month":3,"dmin":1103,"desa":"Desa 01","r":0.5725,"sebab":"ladang baru","dVH":-3.4,"dNDVI":-0.46},{"id":"K-094","kind":"palsu_bukaan","x":16704,"y":11443,"month":7,"dmin":978,"desa":"Desa 12","r":0.4034,"sebab":"panen/peremajaan","dVH":-3.4,"dNDVI":-0.4},{"id":"K-095","kind":"palsu_bukaan","x":16335,"y":10987,"month":7,"dmin":864,"desa":"Desa 12","r":0.3723,"sebab":"panen/peremajaan","dVH":-4.5,"dNDVI":-0.32},{"id":"K-096","kind":"palsu_bukaan","x":4777,"y":10536,"month":12,"dmin":1383,"desa":"Desa 09","r":0.107,"sebab":"ladang baru","dVH":-4.6,"dNDVI":-0.49},{"id":"K-097","kind":"palsu_bukaan","x":2114,"y":3954,"month":3,"dmin":799,"desa":"Desa 01","r":0.8792,"sebab":"genangan musiman","dVH":-3.7,"dNDVI":-0.48},{"id":"K-098","kind":"palsu_bukaan","x":18171,"y":7741,"month":3,"dmin":1705,"desa":"Desa 08","r":0.1433,"sebab":"panen/peremajaan","dVH":-4.7,"dNDVI":-0.37},{"id":"K-099","kind":"palsu_bukaan","x":6466,"y":1276,"month":12,"dmin":2792,"desa":"Desa 02","r":0.9613,"sebab":"pembukaan kebun sawit","dVH":-3.8,"dNDVI":-0.44},{"id":"K-100","kind":"palsu_bukaan","x":13469,"y":15501,"month":5,"dmin":2030,"desa":"Desa 15","r":0.1885,"sebab":"genangan musiman","dVH":-5.1,"dNDVI":-0.35},{"id":"K-101","kind":"palsu_bukaan","x":6326,"y":18158,"month":8,"dmin":23,"desa":"Desa 14","r":0.6399,"sebab":"genangan musiman","dVH":-3.0,"dNDVI":-0.32},{"id":"K-102","kind":"palsu_bukaan","x":3020,"y":17374,"month":2,"dmin":424,"desa":"Desa 13","r":0.2265,"sebab":"panen/peremajaan","dVH":-4.0,"dNDVI":-0.28},{"id":"K-103","kind":"palsu_bukaan","x":18356,"y":11581,"month":8,"dmin":1987,"desa":"Desa 12","r":0.877,"sebab":"ladang baru","dVH":-3.2,"dNDVI":-0.35},{"id":"K-104","kind":"palsu_bukaan","x":2810,"y":6265,"month":11,"dmin":26,"desa":"Desa 05","r":0.4783,"sebab":"pembukaan kebun sawit","dVH":-5.3,"dNDVI":-0.3},{"id":"K-105","kind":"palsu_bukaan","x":6897,"y":13239,"month":12,"dmin":2768,"desa":"Desa 10","r":0.15,"sebab":"pembukaan kebun sawit","dVH":-3.1,"dNDVI":-0.32},{"id":"K-106","kind":"palsu_bukaan","x":18187,"y":1560,"month":6,"dmin":2289,"desa":"Desa 04","r":0.7266,"sebab":"pembukaan kebun sawit","dVH":-3.3,"dNDVI":-0.42},{"id":"K-107","kind":"palsu_bukaan","x":4362,"y":5445,"month":12,"dmin":21,"desa":"Desa 05","r":0.2056,"sebab":"ladang baru","dVH":-3.1,"dNDVI":-0.34},{"id":"K-108","kind":"palsu_bukaan","x":8570,"y":12966,"month":9,"dmin":2344,"desa":"Desa 10","r":0.0426,"sebab":"panen/peremajaan","dVH":-4.9,"dNDVI":-0.43},{"id":"K-109","kind":"palsu_bukaan","x":354,"y":499,"month":11,"dmin":4472,"desa":"Desa 01","r":0.4906,"sebab":"genangan musiman","dVH":-3.3,"dNDVI":-0.25},{"id":"K-110","kind":"palsu_bukaan","x":6961,"y":651,"month":7,"dmin":2531,"desa":"Desa 02","r":0.7706,"sebab":"panen/peremajaan","dVH":-4.7,"dNDVI":-0.29},{"id":"K-111","kind":"palsu_bukaan","x":12200,"y":13851,"month":1,"dmin":2212,"desa":"Desa 11","r":0.0535,"sebab":"panen/peremajaan","dVH":-3.5,"dNDVI":-0.36},{"id":"K-112","kind":"palsu_bukaan","x":11225,"y":3443,"month":11,"dmin":475,"desa":"Desa 03","r":0.3273,"sebab":"genangan musiman","dVH":-4.5,"dNDVI":-0.46},{"id":"K-113","kind":"palsu_bukaan","x":6314,"y":1288,"month":10,"dmin":2939,"desa":"Desa 02","r":0.034,"sebab":"ladang baru","dVH":-4.7,"dNDVI":-0.43},{"id":"K-114","kind":"palsu_bukaan","x":15800,"y":12622,"month":7,"dmin":359,"desa":"Desa 12","r":0.8626,"sebab":"genangan musiman","dVH":-3.2,"dNDVI":-0.28},{"id":"K-115","kind":"palsu_bukaan","x":3746,"y":18333,"month":8,"dmin":1145,"desa":"Desa 13","r":0.9899,"sebab":"genangan musiman","dVH":-4.7,"dNDVI":-0.31},{"id":"K-116","kind":"palsu_bukaan","x":12549,"y":10836,"month":10,"dmin":121,"desa":"Desa 11","r":0.694,"sebab":"pembukaan kebun sawit","dVH":-4.1,"dNDVI":-0.4},{"id":"K-117","kind":"palsu_bukaan","x":2377,"y":13049,"month":9,"dmin":2169,"desa":"Desa 09","r":0.2299,"sebab":"ladang baru","dVH":-3.0,"dNDVI":-0.49},{"id":"K-118","kind":"palsu_bukaan","x":6236,"y":10115,"month":4,"dmin":114,"desa":"Desa 10","r":0.9644,"sebab":"pembukaan kebun sawit","dVH":-4.3,"dNDVI":-0.45},{"id":"K-119","kind":"palsu_bukaan","x":15930,"y":17605,"month":6,"dmin":2876,"desa":"Desa 16","r":0.8244,"sebab":"pembukaan kebun sawit","dVH":-3.2,"dNDVI":-0.33},{"id":"K-120","kind":"palsu_bukaan","x":11418,"y":7530,"month":2,"dmin":1554,"desa":"Desa 07","r":0.4451,"sebab":"panen/peremajaan","dVH":-5.5,"dNDVI":-0.36},{"id":"K-121","kind":"palsu_bukaan","x":6361,"y":4128,"month":5,"dmin":1720,"desa":"Desa 02","r":0.3533,"sebab":"genangan musiman","dVH":-3.4,"dNDVI":-0.33},{"id":"K-122","kind":"palsu_bukaan","x":11413,"y":6500,"month":4,"dmin":1993,"desa":"Desa 07","r":0.4255,"sebab":"ladang baru","dVH":-5.1,"dNDVI":-0.26},{"id":"K-123","kind":"palsu_bukaan","x":9171,"y":9506,"month":8,"dmin":513,"desa":"Desa 10","r":0.7012,"sebab":"panen/peremajaan","dVH":-5.3,"dNDVI":-0.34},{"id":"K-124","kind":"palsu_bukaan","x":8246,"y":3754,"month":1,"dmin":2031,"desa":"Desa 02","r":0.6849,"sebab":"ladang baru","dVH":-4.9,"dNDVI":-0.46},{"id":"K-125","kind":"palsu_bukaan","x":18604,"y":18548,"month":12,"dmin":4403,"desa":"Desa 16","r":0.8856,"sebab":"panen/peremajaan","dVH":-3.9,"dNDVI":-0.34},{"id":"K-126","kind":"palsu_bukaan","x":13064,"y":6500,"month":2,"dmin":1582,"desa":"Desa 07","r":0.1549,"sebab":"genangan musiman","dVH":-4.0,"dNDVI":-0.3},{"id":"K-127","kind":"palsu_bukaan","x":6347,"y":8653,"month":5,"dmin":219,"desa":"Desa 06","r":0.6925,"sebab":"panen/peremajaan","dVH":-4.9,"dNDVI":-0.33},{"id":"K-128","kind":"palsu_bukaan","x":1599,"y":14035,"month":10,"dmin":990,"desa":"Desa 09","r":0.1793,"sebab":"panen/peremajaan","dVH":-3.5,"dNDVI":-0.48},{"id":"K-129","kind":"palsu_bukaan","x":7910,"y":16194,"month":12,"dmin":743,"desa":"Desa 14","r":0.1478,"sebab":"pembukaan kebun sawit","dVH":-4.7,"dNDVI":-0.41},{"id":"K-130","kind":"palsu_bukaan","x":15964,"y":12701,"month":12,"dmin":188,"desa":"Desa 12","r":0.5,"sebab":"pembukaan kebun sawit","dVH":-5.3,"dNDVI":-0.35},{"id":"K-131","kind":"palsu_bukaan","x":9008,"y":12995,"month":11,"dmin":2000,"desa":"Desa 10","r":0.029,"sebab":"pembukaan kebun sawit","dVH":-3.0,"dNDVI":-0.45},{"id":"K-132","kind":"palsu_bukaan","x":10458,"y":1359,"month":3,"dmin":75,"desa":"Desa 03","r":0.149,"sebab":"pembukaan kebun sawit","dVH":-4.2,"dNDVI":-0.41},{"id":"K-133","kind":"palsu_bukaan","x":4134,"y":13766,"month":8,"dmin":2136,"desa":"Desa 13","r":0.888,"sebab":"genangan musiman","dVH":-4.5,"dNDVI":-0.49},{"id":"K-134","kind":"palsu_bukaan","x":8665,"y":2834,"month":5,"dmin":1032,"desa":"Desa 02","r":0.1398,"sebab":"ladang baru","dVH":-4.3,"dNDVI":-0.46},{"id":"K-135","kind":"palsu_bukaan","x":5753,"y":3315,"month":4,"dmin":2387,"desa":"Desa 01","r":0.2252,"sebab":"genangan musiman","dVH":-3.7,"dNDVI":-0.35},{"id":"K-136","kind":"palsu_bukaan","x":9571,"y":13160,"month":9,"dmin":1731,"desa":"Desa 10","r":0.714,"sebab":"pembukaan kebun sawit","dVH":-3.7,"dNDVI":-0.47},{"id":"K-137","kind":"palsu_bukaan","x":15728,"y":11993,"month":5,"dmin":78,"desa":"Desa 12","r":0.1533,"sebab":"ladang baru","dVH":-4.9,"dNDVI":-0.27},{"id":"K-138","kind":"palsu_bukaan","x":3688,"y":19664,"month":7,"dmin":2072,"desa":"Desa 13","r":0.6745,"sebab":"ladang baru","dVH":-5.3,"dNDVI":-0.28},{"id":"K-139","kind":"palsu_bukaan","x":18095,"y":7154,"month":7,"dmin":1340,"desa":"Desa 08","r":0.9119,"sebab":"panen/peremajaan","dVH":-4.2,"dNDVI":-0.45},{"id":"K-140","kind":"palsu_bukaan","x":11953,"y":8003,"month":7,"dmin":2054,"desa":"Desa 07","r":0.4544,"sebab":"genangan musiman","dVH":-4.1,"dNDVI":-0.33},{"id":"K-141","kind":"palsu_bukaan","x":12113,"y":18269,"month":1,"dmin":2071,"desa":"Desa 15","r":0.2572,"sebab":"panen/peremajaan","dVH":-3.3,"dNDVI":-0.49},{"id":"K-142","kind":"palsu_bukaan","x":8352,"y":12216,"month":6,"dmin":2269,"desa":"Desa 10","r":0.362,"sebab":"pembukaan kebun sawit","dVH":-5.3,"dNDVI":-0.45},{"id":"K-143","kind":"palsu_bukaan","x":18091,"y":8803,"month":7,"dmin":2382,"desa":"Desa 08","r":0.724,"sebab":"panen/peremajaan","dVH":-4.2,"dNDVI":-0.29},{"id":"K-144","kind":"palsu_bukaan","x":19371,"y":16094,"month":5,"dmin":2533,"desa":"Desa 16","r":0.6779,"sebab":"panen/peremajaan","dVH":-3.2,"dNDVI":-0.49},{"id":"K-145","kind":"palsu_bukaan","x":17540,"y":19481,"month":9,"dmin":4883,"desa":"Desa 16","r":0.5902,"sebab":"ladang baru","dVH":-5.2,"dNDVI":-0.34},{"id":"K-146","kind":"palsu_bukaan","x":11933,"y":12267,"month":4,"dmin":1190,"desa":"Desa 11","r":0.6239,"sebab":"ladang baru","dVH":-4.5,"dNDVI":-0.41},{"id":"K-147","kind":"palsu_bukaan","x":8368,"y":18144,"month":4,"dmin":406,"desa":"Desa 14","r":0.6387,"sebab":"pembukaan kebun sawit","dVH":-5.0,"dNDVI":-0.47},{"id":"K-148","kind":"palsu_bukaan","x":18015,"y":5380,"month":5,"dmin":30,"desa":"Desa 08","r":0.3482,"sebab":"genangan musiman","dVH":-3.2,"dNDVI":-0.39},{"id":"K-149","kind":"palsu_bukaan","x":16117,"y":14352,"month":4,"dmin":62,"desa":"Desa 16","r":0.9171,"sebab":"panen/peremajaan","dVH":-3.6,"dNDVI":-0.41},{"id":"K-150","kind":"palsu_bukaan","x":5344,"y":3276,"month":4,"dmin":2258,"desa":"Desa 01","r":0.1729,"sebab":"pembukaan kebun sawit","dVH":-3.9,"dNDVI":-0.47},{"id":"K-151","kind":"palsu_bukaan","x":7333,"y":5005,"month":7,"dmin":1155,"desa":"Desa 06","r":0.6439,"sebab":"pembukaan kebun sawit","dVH":-3.7,"dNDVI":-0.42},{"id":"K-152","kind":"palsu_bukaan","x":6072,"y":16078,"month":4,"dmin":486,"desa":"Desa 14","r":0.2063,"sebab":"panen/peremajaan","dVH":-5.1,"dNDVI":-0.34},{"id":"K-153","kind":"palsu_bukaan","x":9156,"y":5303,"month":11,"dmin":2322,"desa":"Desa 06","r":0.0939,"sebab":"pembukaan kebun sawit","dVH":-4.0,"dNDVI":-0.46},{"id":"K-154","kind":"palsu_bukaan","x":13570,"y":17360,"month":4,"dmin":3669,"desa":"Desa 15","r":0.1212,"sebab":"ladang baru","dVH":-3.6,"dNDVI":-0.48},{"id":"K-155","kind":"palsu_bukaan","x":4170,"y":19400,"month":9,"dmin":1563,"desa":"Desa 13","r":0.3014,"sebab":"genangan musiman","dVH":-4.9,"dNDVI":-0.37},{"id":"K-156","kind":"palsu_bukaan","x":3397,"y":8788,"month":12,"dmin":626,"desa":"Desa 05","r":0.5807,"sebab":"panen/peremajaan","dVH":-3.6,"dNDVI":-0.44},{"id":"K-157","kind":"palsu_bukaan","x":884,"y":1592,"month":3,"dmin":3276,"desa":"Desa 01","r":0.1818,"sebab":"genangan musiman","dVH":-4.7,"dNDVI":-0.38},{"id":"K-158","kind":"palsu_bukaan","x":1996,"y":14814,"month":1,"dmin":557,"desa":"Desa 13","r":0.084,"sebab":"ladang baru","dVH":-3.6,"dNDVI":-0.38},{"id":"K-159","kind":"palsu_bukaan","x":11001,"y":1908,"month":7,"dmin":202,"desa":"Desa 03","r":0.6146,"sebab":"panen/peremajaan","dVH":-3.2,"dNDVI":-0.5},{"id":"K-160","kind":"palsu_bukaan","x":1204,"y":13047,"month":11,"dmin":1867,"desa":"Desa 09","r":0.196,"sebab":"panen/peremajaan","dVH":-3.3,"dNDVI":-0.34},{"id":"K-161","kind":"palsu_bukaan","x":11325,"y":17146,"month":9,"dmin":2200,"desa":"Desa 15","r":0.2869,"sebab":"pembukaan kebun sawit","dVH":-5.2,"dNDVI":-0.3},{"id":"K-162","kind":"palsu_bukaan","x":17135,"y":2074,"month":1,"dmin":1145,"desa":"Desa 04","r":0.8753,"sebab":"panen/peremajaan","dVH":-4.9,"dNDVI":-0.39},{"id":"K-163","kind":"palsu_bukaan","x":3028,"y":18957,"month":11,"dmin":1934,"desa":"Desa 13","r":0.5309,"sebab":"pembukaan kebun sawit","dVH":-4.0,"dNDVI":-0.37},{"id":"K-164","kind":"palsu_bukaan","x":3233,"y":17994,"month":12,"dmin":957,"desa":"Desa 13","r":0.0433,"sebab":"pembukaan kebun sawit","dVH":-3.2,"dNDVI":-0.29},{"id":"K-165","kind":"palsu_bukaan","x":9223,"y":1441,"month":3,"dmin":215,"desa":"Desa 02","r":0.6697,"sebab":"ladang baru","dVH":-5.0,"dNDVI":-0.36},{"id":"K-166","kind":"palsu_bukaan","x":13137,"y":12625,"month":10,"dmin":743,"desa":"Desa 11","r":0.9107,"sebab":"ladang baru","dVH":-3.1,"dNDVI":-0.45},{"id":"K-167","kind":"palsu_bukaan","x":7030,"y":12602,"month":3,"dmin":2718,"desa":"Desa 10","r":0.0821,"sebab":"panen/peremajaan","dVH":-3.5,"dNDVI":-0.31},{"id":"K-168","kind":"palsu_bukaan","x":10489,"y":14897,"month":2,"dmin":2082,"desa":"Desa 11","r":0.0209,"sebab":"panen/peremajaan","dVH":-3.4,"dNDVI":-0.45},{"id":"K-169","kind":"palsu_bukaan","x":9290,"y":16929,"month":6,"dmin":303,"desa":"Desa 14","r":0.655,"sebab":"pembukaan kebun sawit","dVH":-5.1,"dNDVI":-0.37},{"id":"K-170","kind":"palsu_bukaan","x":1697,"y":1506,"month":10,"dmin":2931,"desa":"Desa 01","r":0.9846,"sebab":"genangan musiman","dVH":-5.3,"dNDVI":-0.31},{"id":"K-171","kind":"palsu_bukaan","x":15277,"y":6446,"month":3,"dmin":724,"desa":"Desa 08","r":0.8427,"sebab":"pembukaan kebun sawit","dVH":-4.0,"dNDVI":-0.44},{"id":"K-172","kind":"palsu_bukaan","x":5186,"y":2464,"month":4,"dmin":2590,"desa":"Desa 01","r":0.2579,"sebab":"panen/peremajaan","dVH":-5.0,"dNDVI":-0.45},{"id":"K-173","kind":"palsu_bukaan","x":4558,"y":9894,"month":7,"dmin":1158,"desa":"Desa 09","r":0.0847,"sebab":"pembukaan kebun sawit","dVH":-4.2,"dNDVI":-0.47},{"id":"K-174","kind":"palsu_bukaan","x":8207,"y":18948,"month":1,"dmin":904,"desa":"Desa 14","r":0.8963,"sebab":"pembukaan kebun sawit","dVH":-3.4,"dNDVI":-0.42},{"id":"K-175","kind":"palsu_bukaan","x":4952,"y":12499,"month":12,"dmin":2752,"desa":"Desa 09","r":0.3991,"sebab":"ladang baru","dVH":-4.0,"dNDVI":-0.46},{"id":"K-176","kind":"palsu_bukaan","x":15795,"y":3901,"month":7,"dmin":869,"desa":"Desa 04","r":0.5633,"sebab":"panen/peremajaan","dVH":-5.2,"dNDVI":-0.3},{"id":"K-177","kind":"palsu_bukaan","x":820,"y":1401,"month":9,"dmin":3467,"desa":"Desa 01","r":0.4511,"sebab":"panen/peremajaan","dVH":-3.1,"dNDVI":-0.32},{"id":"K-178","kind":"palsu_bukaan","x":7228,"y":4353,"month":9,"dmin":1658,"desa":"Desa 02","r":0.8135,"sebab":"genangan musiman","dVH":-4.1,"dNDVI":-0.49},{"id":"K-179","kind":"palsu_bukaan","x":19031,"y":2048,"month":8,"dmin":2589,"desa":"Desa 04","r":0.257,"sebab":"genangan musiman","dVH":-5.0,"dNDVI":-0.48},{"id":"K-180","kind":"palsu_bukaan","x":16294,"y":7190,"month":3,"dmin":419,"desa":"Desa 08","r":0.9015,"sebab":"pembukaan kebun sawit","dVH":-3.2,"dNDVI":-0.41},{"id":"K-181","kind":"palsu_bukaan","x":9654,"y":3193,"month":6,"dmin":768,"desa":"Desa 02","r":0.2129,"sebab":"ladang baru","dVH":-4.8,"dNDVI":-0.36},{"id":"K-182","kind":"palsu_bukaan","x":7965,"y":12697,"month":5,"dmin":2775,"desa":"Desa 10","r":0.4819,"sebab":"ladang baru","dVH":-3.5,"dNDVI":-0.29},{"id":"K-183","kind":"palsu_bukaan","x":18087,"y":3048,"month":10,"dmin":1284,"desa":"Desa 04","r":0.6827,"sebab":"pembukaan kebun sawit","dVH":-5.3,"dNDVI":-0.33},{"id":"K-184","kind":"palsu_bukaan","x":19287,"y":17509,"month":9,"dmin":3794,"desa":"Desa 16","r":0.9836,"sebab":"genangan musiman","dVH":-5.1,"dNDVI":-0.3},{"id":"K-185","kind":"palsu_bukaan","x":17289,"y":4488,"month":6,"dmin":34,"desa":"Desa 04","r":0.5374,"sebab":"genangan musiman","dVH":-4.8,"dNDVI":-0.42},{"id":"K-186","kind":"palsu_bukaan","x":4864,"y":18437,"month":2,"dmin":377,"desa":"Desa 13","r":0.3109,"sebab":"panen/peremajaan","dVH":-4.3,"dNDVI":-0.41},{"id":"K-187","kind":"palsu_bukaan","x":1193,"y":5563,"month":12,"dmin":954,"desa":"Desa 05","r":0.5862,"sebab":"genangan musiman","dVH":-4.9,"dNDVI":-0.42},{"id":"K-188","kind":"palsu_bukaan","x":13833,"y":19378,"month":3,"dmin":3614,"desa":"Desa 15","r":0.0176,"sebab":"pembukaan kebun sawit","dVH":-5.2,"dNDVI":-0.29},{"id":"K-189","kind":"palsu_bukaan","x":12488,"y":2580,"month":1,"dmin":552,"desa":"Desa 03","r":0.3284,"sebab":"ladang baru","dVH":-5.3,"dNDVI":-0.31},{"id":"K-190","kind":"palsu_bukaan","x":12656,"y":11520,"month":8,"dmin":591,"desa":"Desa 11","r":0.5463,"sebab":"panen/peremajaan","dVH":-4.8,"dNDVI":-0.47},{"id":"K-191","kind":"palsu_bukaan","x":14122,"y":3628,"month":4,"dmin":236,"desa":"Desa 03","r":0.9935,"sebab":"panen/peremajaan","dVH":-3.6,"dNDVI":-0.45},{"id":"K-192","kind":"palsu_bukaan","x":5444,"y":13915,"month":12,"dmin":2396,"desa":"Desa 13","r":0.7745,"sebab":"panen/peremajaan","dVH":-4.3,"dNDVI":-0.45},{"id":"K-193","kind":"palsu_bukaan","x":8679,"y":8844,"month":8,"dmin":732,"desa":"Desa 10","r":0.6324,"sebab":"pembukaan kebun sawit","dVH":-3.3,"dNDVI":-0.42},{"id":"K-194","kind":"palsu_bukaan","x":9120,"y":19432,"month":2,"dmin":649,"desa":"Desa 14","r":0.0009,"sebab":"pembukaan kebun sawit","dVH":-3.4,"dNDVI":-0.36},{"id":"K-195","kind":"palsu_bukaan","x":3221,"y":8313,"month":2,"dmin":274,"desa":"Desa 05","r":0.6656,"sebab":"ladang baru","dVH":-3.0,"dNDVI":-0.41},{"id":"K-196","kind":"palsu_bukaan","x":4333,"y":7289,"month":1,"dmin":221,"desa":"Desa 05","r":0.6036,"sebab":"panen/peremajaan","dVH":-4.9,"dNDVI":-0.49},{"id":"K-197","kind":"palsu_bukaan","x":6450,"y":1700,"month":7,"dmin":2757,"desa":"Desa 02","r":0.9078,"sebab":"ladang baru","dVH":-4.3,"dNDVI":-0.4},{"id":"K-198","kind":"palsu_bukaan","x":1760,"y":17231,"month":9,"dmin":1505,"desa":"Desa 13","r":0.5426,"sebab":"ladang baru","dVH":-4.3,"dNDVI":-0.32},{"id":"K-199","kind":"palsu_bukaan","x":7414,"y":11719,"month":3,"dmin":2078,"desa":"Desa 10","r":0.7724,"sebab":"panen/peremajaan","dVH":-3.1,"dNDVI":-0.27},{"id":"K-200","kind":"palsu_bukaan","x":6082,"y":17720,"month":2,"dmin":176,"desa":"Desa 14","r":0.2074,"sebab":"pembukaan kebun sawit","dVH":-3.6,"dNDVI":-0.39},{"id":"K-201","kind":"palsu_bukaan","x":16735,"y":18194,"month":6,"dmin":3478,"desa":"Desa 16","r":0.9529,"sebab":"ladang baru","dVH":-4.5,"dNDVI":-0.4},{"id":"K-202","kind":"palsu_bukaan","x":4685,"y":14188,"month":9,"dmin":2129,"desa":"Desa 13","r":0.3402,"sebab":"pembukaan kebun sawit","dVH":-5.2,"dNDVI":-0.48},{"id":"K-203","kind":"palsu_bukaan","x":656,"y":16302,"month":4,"dmin":1006,"desa":"Desa 13","r":0.5548,"sebab":"genangan musiman","dVH":-3.2,"dNDVI":-0.43},{"id":"K-204","kind":"palsu_bukaan","x":5949,"y":5498,"month":8,"dmin":581,"desa":"Desa 06","r":0.3585,"sebab":"ladang baru","dVH":-5.0,"dNDVI":-0.38},{"id":"K-205","kind":"palsu_bukaan","x":3439,"y":9439,"month":8,"dmin":993,"desa":"Desa 09","r":0.6441,"sebab":"pembukaan kebun sawit","dVH":-5.1,"dNDVI":-0.31},{"id":"K-206","kind":"palsu_bukaan","x":6952,"y":10324,"month":7,"dmin":713,"desa":"Desa 10","r":0.5221,"sebab":"pembukaan kebun sawit","dVH":-4.8,"dNDVI":-0.37},{"id":"K-207","kind":"palsu_bukaan","x":1160,"y":638,"month":3,"dmin":3945,"desa":"Desa 01","r":0.1527,"sebab":"ladang baru","dVH":-3.9,"dNDVI":-0.4},{"id":"K-208","kind":"palsu_bukaan","x":19425,"y":15325,"month":5,"dmin":1946,"desa":"Desa 16","r":0.0853,"sebab":"genangan musiman","dVH":-3.1,"dNDVI":-0.37},{"id":"K-209","kind":"palsu_bukaan","x":15815,"y":12796,"month":3,"dmin":265,"desa":"Desa 12","r":0.3062,"sebab":"pembukaan kebun sawit","dVH":-4.6,"dNDVI":-0.46},{"id":"K-210","kind":"palsu_bukaan","x":6562,"y":14404,"month":1,"dmin":1599,"desa":"Desa 10","r":0.2419,"sebab":"genangan musiman","dVH":-4.5,"dNDVI":-0.43},{"id":"K-211","kind":"palsu_bukaan","x":9437,"y":10872,"month":1,"dmin":1100,"desa":"Desa 10","r":0.3626,"sebab":"panen/peremajaan","dVH":-3.9,"dNDVI":-0.43},{"id":"K-212","kind":"palsu_bukaan","x":3482,"y":11625,"month":4,"dmin":2979,"desa":"Desa 09","r":0.4175,"sebab":"ladang baru","dVH":-5.5,"dNDVI":-0.37},{"id":"K-213","kind":"palsu_bukaan","x":11829,"y":7187,"month":4,"dmin":2042,"desa":"Desa 07","r":0.2513,"sebab":"pembukaan kebun sawit","dVH":-5.0,"dNDVI":-0.43},{"id":"K-214","kind":"palsu_bukaan","x":19420,"y":10598,"month":6,"dmin":3252,"desa":"Desa 12","r":0.3359,"sebab":"panen/peremajaan","dVH":-4.6,"dNDVI":-0.28},{"id":"K-215","kind":"palsu_bukaan","x":9777,"y":9286,"month":6,"dmin":164,"desa":"Desa 10","r":0.9256,"sebab":"genangan musiman","dVH":-5.4,"dNDVI":-0.47},{"id":"K-216","kind":"palsu_bukaan","x":5019,"y":18833,"month":8,"dmin":645,"desa":"Desa 13","r":0.2531,"sebab":"genangan musiman","dVH":-3.7,"dNDVI":-0.26},{"id":"K-217","kind":"palsu_bukaan","x":336,"y":4997,"month":7,"dmin":1866,"desa":"Desa 05","r":0.1955,"sebab":"ladang baru","dVH":-3.0,"dNDVI":-0.45},{"id":"K-218","kind":"palsu_bukaan","x":4113,"y":9801,"month":1,"dmin":1059,"desa":"Desa 09","r":0.0292,"sebab":"ladang baru","dVH":-3.1,"dNDVI":-0.45},{"id":"K-219","kind":"palsu_bukaan","x":18491,"y":3505,"month":5,"dmin":1094,"desa":"Desa 04","r":0.0484,"sebab":"pembukaan kebun sawit","dVH":-3.5,"dNDVI":-0.37},{"id":"K-220","kind":"palsu_bukaan","x":8341,"y":11762,"month":8,"dmin":2167,"desa":"Desa 10","r":0.1685,"sebab":"ladang baru","dVH":-4.0,"dNDVI":-0.48},{"id":"K-221","kind":"palsu_bukaan","x":17543,"y":4520,"month":11,"dmin":54,"desa":"Desa 04","r":0.6488,"sebab":"ladang baru","dVH":-4.8,"dNDVI":-0.36},{"id":"K-222","kind":"palsu_bukaan","x":1380,"y":14129,"month":12,"dmin":821,"desa":"Desa 09","r":0.5329,"sebab":"pembukaan kebun sawit","dVH":-4.7,"dNDVI":-0.29},{"id":"K-223","kind":"palsu_bukaan","x":12202,"y":3194,"month":9,"dmin":130,"desa":"Desa 03","r":0.1284,"sebab":"ladang baru","dVH":-5.2,"dNDVI":-0.41},{"id":"K-224","kind":"palsu_bukaan","x":5012,"y":6402,"month":10,"dmin":105,"desa":"Desa 06","r":0.3072,"sebab":"pembukaan kebun sawit","dVH":-4.6,"dNDVI":-0.3},{"id":"K-225","kind":"palsu_bukaan","x":10450,"y":13088,"month":11,"dmin":1345,"desa":"Desa 11","r":0.5585,"sebab":"pembukaan kebun sawit","dVH":-5.1,"dNDVI":-0.39},{"id":"K-226","kind":"palsu_bukaan","x":3560,"y":11688,"month":7,"dmin":3016,"desa":"Desa 09","r":0.9206,"sebab":"ladang baru","dVH":-5.4,"dNDVI":-0.39},{"id":"K-227","kind":"palsu_bukaan","x":1968,"y":1564,"month":11,"dmin":2760,"desa":"Desa 01","r":0.896,"sebab":"pembukaan kebun sawit","dVH":-4.3,"dNDVI":-0.5},{"id":"K-228","kind":"palsu_bukaan","x":738,"y":13190,"month":11,"dmin":1768,"desa":"Desa 09","r":0.9065,"sebab":"ladang baru","dVH":-4.4,"dNDVI":-0.49},{"id":"K-229","kind":"palsu_bukaan","x":12153,"y":12584,"month":1,"dmin":1558,"desa":"Desa 11","r":0.7888,"sebab":"panen/peremajaan","dVH":-4.4,"dNDVI":-0.34},{"id":"K-230","kind":"palsu_bukaan","x":14750,"y":6255,"month":3,"dmin":363,"desa":"Desa 08","r":0.8389,"sebab":"pembukaan kebun sawit","dVH":-3.6,"dNDVI":-0.29},{"id":"K-231","kind":"palsu_bukaan","x":7230,"y":1902,"month":9,"dmin":1977,"desa":"Desa 02","r":0.2202,"sebab":"ladang baru","dVH":-3.3,"dNDVI":-0.28},{"id":"K-232","kind":"palsu_bukaan","x":470,"y":6736,"month":2,"dmin":2032,"desa":"Desa 05","r":0.45,"sebab":"pembukaan kebun sawit","dVH":-3.5,"dNDVI":-0.45},{"id":"K-233","kind":"palsu_bukaan","x":3796,"y":19202,"month":10,"dmin":1672,"desa":"Desa 13","r":0.5537,"sebab":"panen/peremajaan","dVH":-3.7,"dNDVI":-0.39},{"id":"K-234","kind":"palsu_bukaan","x":9973,"y":16857,"month":7,"dmin":934,"desa":"Desa 14","r":0.0469,"sebab":"panen/peremajaan","dVH":-4.7,"dNDVI":-0.49},{"id":"K-235","kind":"palsu_bukaan","x":3936,"y":13445,"month":12,"dmin":2320,"desa":"Desa 09","r":0.6479,"sebab":"panen/peremajaan","dVH":-5.0,"dNDVI":-0.26},{"id":"K-236","kind":"palsu_bukaan","x":12257,"y":16575,"month":1,"dmin":3196,"desa":"Desa 15","r":0.8885,"sebab":"genangan musiman","dVH":-5.1,"dNDVI":-0.26},{"id":"K-237","kind":"palsu_bukaan","x":11080,"y":4610,"month":8,"dmin":1478,"desa":"Desa 07","r":0.8859,"sebab":"pembukaan kebun sawit","dVH":-5.2,"dNDVI":-0.36},{"id":"K-238","kind":"palsu_bukaan","x":7616,"y":7482,"month":3,"dmin":294,"desa":"Desa 06","r":0.1018,"sebab":"ladang baru","dVH":-4.5,"dNDVI":-0.35},{"id":"K-239","kind":"palsu_bukaan","x":14106,"y":4859,"month":2,"dmin":370,"desa":"Desa 07","r":0.741,"sebab":"ladang baru","dVH":-3.4,"dNDVI":-0.34},{"id":"K-240","kind":"palsu_bukaan","x":18703,"y":19006,"month":8,"dmin":4851,"desa":"Desa 16","r":0.0145,"sebab":"genangan musiman","dVH":-4.6,"dNDVI":-0.4},{"id":"K-241","kind":"palsu_bukaan","x":17054,"y":1214,"month":3,"dmin":1472,"desa":"Desa 04","r":0.625,"sebab":"ladang baru","dVH":-3.7,"dNDVI":-0.35},{"id":"K-242","kind":"palsu_bukaan","x":9897,"y":1777,"month":3,"dmin":175,"desa":"Desa 02","r":0.0304,"sebab":"ladang baru","dVH":-3.6,"dNDVI":-0.33},{"id":"K-243","kind":"palsu_bukaan","x":4869,"y":7003,"month":7,"dmin":233,"desa":"Desa 06","r":0.6766,"sebab":"pembukaan kebun sawit","dVH":-4.5,"dNDVI":-0.27},{"id":"K-244","kind":"palsu_bukaan","x":15602,"y":17672,"month":10,"dmin":2992,"desa":"Desa 16","r":0.5054,"sebab":"pembukaan kebun sawit","dVH":-3.2,"dNDVI":-0.43},{"id":"K-245","kind":"palsu_bukaan","x":1462,"y":6146,"month":9,"dmin":964,"desa":"Desa 05","r":0.881,"sebab":"genangan musiman","dVH":-4.0,"dNDVI":-0.31},{"id":"K-246","kind":"palsu_bukaan","x":343,"y":10340,"month":5,"dmin":3793,"desa":"Desa 09","r":0.5272,"sebab":"genangan musiman","dVH":-5.3,"dNDVI":-0.3},{"id":"K-247","kind":"palsu_termal","x":13149,"y":13287,"month":3,"dmin":1153,"desa":"Desa 11","r":0.7424,"sebab":"pembakaran ladang","tai":0.98},{"id":"K-248","kind":"palsu_termal","x":19463,"y":13750,"month":3,"dmin":1289,"desa":"Desa 12","r":0.0704,"sebab":"tungku arang","tai":0.75},{"id":"K-249","kind":"palsu_termal","x":13781,"y":12571,"month":6,"dmin":220,"desa":"Desa 11","r":0.0637,"sebab":"atap logam","tai":0.75},{"id":"K-250","kind":"palsu_termal","x":4874,"y":15513,"month":6,"dmin":924,"desa":"Desa 13","r":0.2165,"sebab":"tungku arang","tai":0.72},{"id":"K-251","kind":"palsu_termal","x":422,"y":12718,"month":11,"dmin":2308,"desa":"Desa 09","r":0.6129,"sebab":"tungku arang","tai":0.84},{"id":"K-252","kind":"palsu_termal","x":13613,"y":8299,"month":3,"dmin":2172,"desa":"Desa 07","r":0.6833,"sebab":"tungku arang","tai":0.88},{"id":"K-253","kind":"palsu_termal","x":2082,"y":9274,"month":2,"dmin":1764,"desa":"Desa 09","r":0.5528,"sebab":"atap logam","tai":0.72},{"id":"K-254","kind":"palsu_termal","x":8232,"y":11438,"month":4,"dmin":2229,"desa":"Desa 10","r":0.8745,"sebab":"atap logam","tai":0.8},{"id":"K-255","kind":"palsu_termal","x":6723,"y":11154,"month":2,"dmin":1249,"desa":"Desa 10","r":0.867,"sebab":"tungku arang","tai":0.54},{"id":"K-256","kind":"palsu_termal","x":17306,"y":3171,"month":11,"dmin":985,"desa":"Desa 04","r":0.1724,"sebab":"atap logam","tai":0.7},{"id":"K-257","kind":"palsu_termal","x":12649,"y":2284,"month":7,"dmin":850,"desa":"Desa 03","r":0.835,"sebab":"atap logam","tai":1.07},{"id":"K-258","kind":"palsu_termal","x":19110,"y":1928,"month":5,"dmin":2732,"desa":"Desa 04","r":0.3735,"sebab":"tungku arang","tai":0.92},{"id":"K-259","kind":"palsu_termal","x":1774,"y":3581,"month":5,"dmin":1266,"desa":"Desa 01","r":0.8903,"sebab":"pembakaran ladang","tai":0.57},{"id":"K-260","kind":"palsu_termal","x":13849,"y":730,"month":1,"dmin":2330,"desa":"Desa 03","r":0.9735,"sebab":"atap logam","tai":0.61},{"id":"K-261","kind":"palsu_termal","x":18844,"y":2457,"month":5,"dmin":2142,"desa":"Desa 04","r":0.7537,"sebab":"atap logam","tai":0.77},{"id":"K-262","kind":"palsu_termal","x":9479,"y":12484,"month":10,"dmin":1318,"desa":"Desa 10","r":0.3996,"sebab":"atap logam","tai":1.03},{"id":"K-263","kind":"palsu_termal","x":10106,"y":17080,"month":4,"dmin":1110,"desa":"Desa 14","r":0.4979,"sebab":"pembakaran ladang","tai":0.87},{"id":"K-264","kind":"palsu_termal","x":3482,"y":3122,"month":7,"dmin":1024,"desa":"Desa 01","r":0.5407,"sebab":"tungku arang","tai":0.99},{"id":"K-265","kind":"palsu_termal","x":11314,"y":716,"month":3,"dmin":988,"desa":"Desa 03","r":0.2338,"sebab":"pembakaran ladang","tai":0.85},{"id":"K-266","kind":"palsu_termal","x":8791,"y":2709,"month":3,"dmin":857,"desa":"Desa 02","r":0.0226,"sebab":"atap logam","tai":0.7}],"patrol":[[8244,3100],[1324,6641],[1882,5408],[14270,13601],[11500,17558],[19566,5615],[6299,19546],[340,14166],[9413,3425],[9169,15400],[16226,6630],[16134,11266],[15640,3213],[9833,5966],[10044,14902],[11593,10692],[3826,4949],[15210,9284],[8682,6170],[6532,9198],[15388,12389],[17771,7135],[14478,4264],[2348,18210],[1201,4059],[16797,15450],[15442,5831],[7286,6907],[4695,5763],[2074,7686],[7482,1211],[2810,9420],[9848,18825],[5324,17179],[2275,16552],[12809,13310],[14500,3638],[12478,13755],[7454,18232],[1998,14375],[14913,11060],[17512,2015],[15073,7603],[2205,13312],[1289,6503],[6512,6290],[17255,7673],[6310,8041],[6801,7365],[17832,1503],[9244,11409],[2411,5023],[4726,17562],[13438,4831],[8510,15193],[9402,16597],[11239,2134],[9192,597],[17851,5397],[11994,10455],[6071,6418],[6851,16802],[10414,12031],[11772,8536],[5886,6808],[6860,8911],[5470,11508],[12626,13440],[10456,2882],[7251,7740],[15614,11918],[17298,2376],[9170,16950],[8065,6086],[7705,17356],[15983,5068],[12039,1004],[4046,18589],[17196,2575],[3835,4461],[8804,15574],[15327,5366],[7779,18203],[7454,1998],[9567,16390],[3278,17270],[17968,4492],[2865,2596],[9794,11086],[18456,5150],[18768,3147],[11186,1119],[11432,17557],[11810,19142],[9236,2052],[6514,5708],[9473,17089],[18989,3332],[19342,6709],[1313,4703],[10377,10974],[958,4143],[17510,3172],[7194,9731],[10282,415],[9381,15818],[12025,686],[1610,17970],[3285,16276],[14703,12591],[3658,6756],[17825,13481],[2257,13923],[4978,4356],[9343,16682],[15813,3245],[15448,11346],[17254,14877],[1891,13243],[1061,5056],[15131,12015],[16475,4918],[6357,9432],[15510,11566],[9269,13195],[3960,18632],[14278,11939],[13605,9924],[9205,11145],[16175,2318],[5268,15552],[7078,11568],[2997,7743],[1578,16857],[13134,2549],[16082,12249],[2610,8164],[529,13268],[12425,13320],[10307,10760],[11916,18148],[5695,3782],[4903,9931],[16392,12556],[19687,5408],[13424,11236],[10862,3696],[2199,17347],[12354,4924],[13083,1062],[19396,3205],[16194,2230],[10640,6344],[10367,2872],[1224,16258],[13700,1772],[15345,11533],[16293,721],[14948,14729],[4402,4896],[3820,7846],[2362,14586],[13905,14437],[8321,583],[13950,12093],[2315,4783],[7875,1996],[16236,6892],[15786,10765],[11392,2269],[1343,4021],[5788,8013],[13514,15161],[18162,13348],[10919,10968],[16208,1316],[19252,3314],[5011,16152],[18700,5324],[3175,9457],[5972,14770],[11231,10204],[9808,14588],[16460,4766],[11150,7498],[12204,9338],[8509,16830],[9907,10572],[18682,2567],[842,13510],[9969,12620],[11416,4501],[13941,6179],[5728,19024],[9751,2032],[13591,4576],[14760,8657],[10934,16806],[18643,5199],[15586,8348],[6626,6400],[12577,1476],[16881,15551],[9610,5994],[5963,6618],[11854,1985],[10739,2743],[9843,12248],[13226,12353],[11247,431],[5977,17364],[4765,7976],[13201,3143],[17564,14910],[12937,3811],[11645,4418],[8506,7760],[10766,4013],[1664,15918],[16087,8707],[2958,2707],[8825,6301],[8037,6438],[8826,19130],[9476,7942],[18665,14514],[17912,12136],[17924,13459],[2607,16676],[10891,4723],[13470,6452],[14920,15438],[11739,13417],[1971,16269],[3953,15789],[18185,3821],[2299,18488],[7440,8697],[15964,4231],[12404,509],[4255,17709],[16091,5567],[4366,15628],[1182,7989],[17222,5003],[8388,1336],[9455,12220],[5626,9403],[16606,5534],[11072,2100],[14282,12477],[13485,10720],[11423,3193],[4249,9104],[2961,3599],[12040,1597],[10605,18630],[13296,8918],[3095,17700],[6901,5734],[15125,13877],[10453,17426],[17420,5301],[14180,14534],[4854,8258],[12058,4369],[3108,2428],[11013,16370],[6936,18178],[10374,9826],[8463,2066],[1741,7684],[9587,9030],[13058,5392],[17450,16335],[11437,8924],[18292,7121],[8216,19307],[9581,2010],[13029,3837],[5294,9491],[17188,10254],[15342,5088],[19428,5715],[17496,4663],[9907,3868],[15632,5917],[8642,17631],[14134,13257],[1461,15594],[6388,17707],[10386,7943],[14609,10021],[13588,3906],[7216,19020],[11072,18365],[7368,1839],[5654,5546],[8769,14778],[2324,17474],[17887,3901],[17931,5234],[9244,10172],[1946,8204],[13130,4004],[10920,3453],[17102,11597],[10724,15380],[10798,13121],[4126,4345],[10100,9096],[4278,10307],[2044,16177],[8523,6918],[1126,4426],[4278,4819],[3454,17408],[5271,4721],[6280,11679],[3654,15028],[8812,18282],[13161,14721],[14286,12237],[4262,10309],[1346,8234],[18927,12489],[13950,5360],[12751,8932],[6828,15980],[2096,2878],[14071,3198],[6433,15296],[6853,16530],[10408,16270],[10911,8604],[11523,2955],[8156,6125],[15431,13138],[311,13218],[13279,5933],[16477,13626],[17795,3221],[1521,3528],[4890,14453],[16257,10317],[16971,1546],[4774,6466],[5177,16929],[5372,11283],[7495,6705],[6778,16485],[11348,13449],[4169,3685],[14659,8610],[6462,9082],[5508,10567],[5767,15183],[940,4379],[10867,19124],[8132,3641],[13755,15249],[11470,3078],[12920,2488],[12750,8824],[19056,2955],[7194,15528],[6040,18408],[8315,5820],[4671,18036],[7138,5586],[4825,4292],[1398,6144],[17843,4940],[12365,890],[2038,13696],[15402,13581],[4168,9573],[5328,6001],[13191,2229],[9464,9107],[9082,9426],[5778,8523],[1956,15484],[3985,3451],[6911,6684],[11034,3991],[7456,1439],[8338,15737],[5828,4948],[15016,10278],[11625,1058],[12765,12522],[2297,17867],[15120,8585],[10033,1280],[3151,6196],[9199,10891],[17554,14573],[8481,15704],[17685,12326]],"base":[7600,6900]}</script>
+<script>
+{
+const L = 20000, BUL = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const BULP = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const PRI = {1:'var(--p1)',2:'var(--p2)',3:'var(--p3)',4:'var(--p4)'};
+const PRN = {1:'P1',2:'P2',3:'P3',4:'Rendah'};
+const PRL = {1:'P1, klaster panas',2:'P2, bukaan dekat lapangan lama',3:'P3, bukaan jauh',4:'Rendah, di dalam penyangga'};
+const BASE = {fa:20, a50:0.1, b:200, aud:0.15, spm:5};
+let W = JSON.parse(document.getElementById('scn').textContent);
+let P = {...BASE};
+try { const s = JSON.parse(localStorage.getItem('ptn-scn') || 'null'); if (s) P = {...P, ...s}; } catch (e) {}
+let R = null, month = 9, sel = null, playing = false, view = [0,0,L,L];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (v, d = 0) => (Number(v) + 0 === 0 ? 0 : Number(v)).toLocaleString('id-ID', {minimumFractionDigits:d, maximumFractionDigits:d}).replace('-', '−');
+const FY = (y) => L - y;
+function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const hashDay = (id) => 1 + ([...id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 27);
+
+// simbol yang sama di peta, antrean, dan keterangan
+function glyph(prio, kanal, size = 16){
+  const c = PRI[prio], s = size, h = s / 2;
+  if (kanal === 'termal') return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><path d="M${h} 1.5L${s - 1.5} ${s - 2}H1.5Z" fill="${c}" stroke="var(--ink)" stroke-width="1"/></svg>`;
+  if (prio === 2) return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><rect x="2.5" y="2.5" width="${s - 5}" height="${s - 5}" fill="${c}" stroke="var(--ink)" stroke-width="1"/></svg>`;
+  if (prio === 3) return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><rect x="3" y="3" width="${s - 6}" height="${s - 6}" fill="var(--paper)" stroke="${c}" stroke-width="2.4"/></svg>`;
+  return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><circle cx="${h}" cy="${h}" r="${h - 4}" fill="${c}"/></svg>`;
+}
+
+// ---------- mesin triase (Tier 1–3) ----------
+function run(P){
+  const ev = W.events, C = [], log = [];
+  for (const e of ev){
+    let m = null, kanal = 'lahan';
+    if (e.kind === 'sumur_ilegal' || e.kind === 'legal'){
+      const p = 1 / (1 + Math.exp(-4 * (Math.log(e.area_ha) - Math.log(P.a50))));
+      if (e.u_det < p) m = e.month + e.lag;
+    } else if (e.kind === 'palsu_bukaan'){ if (e.r < P.fa / 50) m = e.month; }
+    else if (e.kind === 'palsu_termal'){ if (e.r < 0.4) { m = e.month; kanal = 'termal'; } }
+    else if (e.kind === 'penyulingan'){ if (e.detections.length >= 2) { m = e.detections[1][0]; kanal = 'termal'; } }
+    if (m === null || m > 12) continue;
+    const prio = kanal === 'termal' ? 1 : (e.dmin <= P.b ? 4 : (e.dmin <= 2000 ? 2 : 3));
+    const truth = (e.kind === 'sumur_ilegal' || e.kind === 'penyulingan') ? 'ilegal' : (e.kind === 'legal' ? 'legal' : 'palsu');
+    C.push({...e, m, kanal, prio, truth, visit:null, res:null});
+  }
+  const byId = Object.fromEntries(C.map((c) => [c.id, c]));
+  const targets = ev.filter((e) => e.kind === 'sumur_ilegal' || e.kind === 'penyulingan');
+  const found = new Set(), rfound = new Set(), sorties = [], M = [];
+  const r = rng(W.meta.seed || 1);
+  const yearAud = Math.round(12 * P.spm * P.aud);
+  let k = 0, audDone = 0;
+  for (let m = 1; m <= 12; m++){
+    const audThis = Math.round(yearAud * m / 12) - audDone; audDone += audThis;
+    const regular = Math.max(0, P.spm - audThis);
+    const q = C.filter((c) => c.m <= m && c.visit === null && c.prio < 4).sort((a, b) => a.prio - b.prio || a.dmin - b.dmin);
+    for (let i = 0; i < regular && i < q.length; i++){
+      const c = q[i]; c.visit = m; c.res = c.truth;
+      if (c.truth === 'ilegal') found.add(c.id);
+      sorties.push({m, x:c.x, y:c.y, id:c.id, res:c.truth, audit:false});
+      log.push({m, id:c.id, what: c.truth === 'ilegal' ? 'Dikunjungi dron: terkonfirmasi ilegal, dilaporkan ke pemda' : c.truth === 'legal' ? 'Dikunjungi dron: aktivitas di tapak terdaftar' : 'Dikunjungi dron: alarm palsu (' + (c.sebab || 'tanpa aktivitas') + ')', src:'Sorti verifikasi', pr:PRN[c.prio]});
+    }
+    for (let i = 0; i < audThis; i++){
+      const low = C.filter((c) => c.m <= m && c.prio === 4 && c.visit === null);
+      const ci = low.length ? nearestCluster(low[0].x, low[0].y) : Math.floor(r() * W.clusters.length);
+      const [cx, cy] = W.clusters[ci];
+      const hits = targets.filter((t) => t.kind === 'sumur_ilegal' && t.month <= m && t.dmin <= P.b && !found.has(t.id) && Math.hypot(t.x - cx, t.y - cy) < 500);
+      hits.forEach((t) => { found.add(t.id); if (byId[t.id]) { byId[t.id].visit = m; byId[t.id].res = 'ilegal'; } });
+      C.filter((c) => c.prio === 4 && c.visit === null && c.m <= m && Math.hypot(c.x - cx, c.y - cy) < 500).forEach((c) => { c.visit = m; c.res = c.truth; if (c.truth === 'ilegal') found.add(c.id); });
+      sorties.push({m, x:cx, y:cy, id:'Klaster ' + (ci + 1), res: hits.length ? 'ilegal' : 'audit', audit:true, n:hits.length});
+      log.push({m, id:'Klaster ' + (ci + 1), what: hits.length ? `Audit acak di dalam penyangga: ${hits.length} sumur baru ditemukan` : 'Audit acak di dalam penyangga: tidak ada sumur baru', src:'Sorti audit', pr:'Rendah'});
+    }
+    const ns = Math.min(regular, q.length) + audThis;
+    for (let i = 0; i < ns; i++){
+      const [px, py] = W.patrol[k++ % W.patrol.length];
+      targets.filter((t) => t.month <= m && !rfound.has(t.id) && Math.hypot(t.x - px, t.y - py) < 399).forEach((t) => rfound.add(t.id));
+    }
+    C.filter((c) => c.m === m).forEach((c) => log.push({m, id:c.id, what: c.kanal === 'termal' ? 'Masuk Tier 1, kanal termal (TAI)' : `Masuk Tier 1, kanal lahan (ΔVH ${fmt(c.dVH, 1)} dB, ΔNDVI ${fmt(c.dNDVI, 2)})`, src:`${c.kanal === 'termal' ? 'Sentinel-2 L1C' : 'Sentinel-1 dan Sentinel-2'}, citra ${hashDay(c.id)} ${BUL[m - 1]}, ambang v0.3`, pr:PRN[c.prio], pre:true}));
+    const tot = targets.filter((t) => t.month <= m).length;
+    const used = sorties.filter((s) => s.m <= m).length;
+    const cand = C.filter((c) => c.m <= m && c.prio < 4);
+    M.push({m, found:found.size, rfound:rfound.size, tot, used, cand:cand.length, ctrue:cand.filter((c) => c.truth === 'ilegal').length,
+            blind:targets.filter((t) => t.kind === 'sumur_ilegal' && t.month <= m && t.dmin <= P.b).length});
+  }
+  return {C, sorties, M, log, byId};
+}
+function nearestCluster(x, y){ let b = 0, d = 1e18; W.clusters.forEach(([cx, cy], i) => { const v = (cx - x) ** 2 + (cy - y) ** 2; if (v < d) { d = v; b = i; } }); return b; }
+
+// ---------- peta ----------
+const svg = d3.select('#map');
+const gRoot = svg.append('g');
+const lay = {};
+['land','grid','desa','zone','buf','water','road','well','rand','cand','fly','label','ui'].forEach((n) => lay[n] = gRoot.append('g').attr('class', n));
+function drawStatic(){
+  Object.values(lay).forEach((g) => g.selectAll('*').remove());
+  const defs = svg.select('defs').empty() ? svg.insert('defs', ':first-child') : svg.select('defs');
+  defs.html(`<pattern id="sawit" width="300" height="260" patternUnits="userSpaceOnUse"><circle cx="75" cy="65" r="34" fill="var(--land-dot)"/><circle cx="225" cy="195" r="34" fill="var(--land-dot)"/></pattern>
+   <pattern id="arsir" width="90" height="90" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="90" height="90" fill="var(--paper)" fill-opacity=".55"/><line x1="0" y1="0" x2="0" y2="90" stroke="var(--ink)" stroke-width="16" stroke-opacity=".55"/></pattern>`);
+  lay.land.append('rect').attr('width', L).attr('height', L).attr('fill', 'var(--land)');
+  lay.land.append('rect').attr('width', L).attr('height', L).attr('fill', 'url(#sawit)');
+  lay.ui.append('rect').attr('class', 'aoi').attr('width', L).attr('height', L).attr('fill', 'none').attr('stroke', 'var(--ink)').attr('stroke-width', 1.4).attr('vector-effect', 'non-scaling-stroke');
+  for (let v = 2000; v < L; v += 2000){
+    lay.grid.append('path').attr('d', `M${v} 0V${L}M0 ${v}H${L}`).attr('stroke', 'var(--ink)').attr('stroke-opacity', .13).attr('stroke-width', 1).attr('vector-effect', 'non-scaling-stroke');
+  }
+  const vor = d3.Delaunay.from(W.desa, (d) => d.x, (d) => FY(d.y)).voronoi([0, 0, L, L]);
+  lay.desa.append('path').attr('d', vor.render()).attr('fill', 'none').attr('stroke', 'var(--ink)').attr('stroke-opacity', .55).attr('stroke-width', 1.1).attr('stroke-dasharray', '9 3 2 3').attr('vector-effect', 'non-scaling-stroke');
+  lay.label.selectAll('text.desa').data(W.desa).join('text').attr('class', 'desa').attr('x', (d) => d.x).attr('y', (d) => FY(d.y) - (Math.hypot(d.x - W.base[0], d.y - W.base[1]) < 1200 ? 650 : 0)).attr('text-anchor', 'middle').attr('font-size', 330).attr('font-weight', 500).attr('letter-spacing', 35).attr('fill', 'var(--ink2)').attr('paint-order', 'stroke').attr('stroke', 'var(--land)').attr('stroke-width', 60).text((d) => d.n);
+  lay.zone.selectAll('circle').data(W.clusters).join('circle').attr('cx', (d) => d[0]).attr('cy', (d) => FY(d[1])).attr('r', 2000).attr('fill', 'none').attr('stroke', 'var(--p3)').attr('stroke-opacity', .6).attr('stroke-dasharray', '6 5').attr('vector-effect', 'non-scaling-stroke');
+  const line = d3.line().x((p) => p[0]).y((p) => FY(p[1])).curve(d3.curveCatmullRom);
+  const rd = line(W.river);
+  lay.water.append('path').attr('d', rd).attr('fill', 'none').attr('stroke', 'var(--hydro)').attr('stroke-width', 200).attr('stroke-linecap', 'round');
+  lay.water.append('path').attr('id', 'riverPath').attr('d', rd).attr('fill', 'none').attr('stroke', 'var(--hydro-l)').attr('stroke-width', 120).attr('stroke-linecap', 'round');
+  lay.label.append('text').attr('font-family', 'var(--serif)').attr('font-style', 'italic').attr('font-size', 340).attr('letter-spacing', 50).attr('fill', 'var(--hydro)').attr('dy', -190)
+    .append('textPath').attr('href', '#riverPath').attr('startOffset', '22%').text('Sungai');
+  W.roads.forEach((r0, i) => {
+    const d = d3.line().x((p) => p[0]).y((p) => FY(p[1]))(r0);
+    if (i === 0){
+      lay.road.append('path').attr('d', d).attr('fill', 'none').attr('stroke', 'var(--road)').attr('stroke-width', 5).attr('vector-effect', 'non-scaling-stroke');
+      lay.road.append('path').attr('d', d).attr('fill', 'none').attr('stroke', 'var(--road-l)').attr('stroke-width', 2.6).attr('vector-effect', 'non-scaling-stroke');
+    } else lay.road.append('path').attr('d', d).attr('fill', 'none').attr('stroke', 'var(--road)').attr('stroke-width', 1.5).attr('vector-effect', 'non-scaling-stroke');
+  });
+  lay.well.selectAll('circle').data(W.wells).join('circle').attr('cx', (d) => d[0]).attr('cy', (d) => FY(d[1])).attr('r', 30).attr('fill', 'var(--ink)');
+  const [bx, by] = W.base;
+  const bg = lay.ui.append('g').attr('class', 'base').attr('transform', `translate(${bx},${FY(by)})`);
+  bg.append('circle').attr('r', 250).attr('fill', 'var(--paper)').attr('stroke', 'var(--ink)').attr('stroke-width', 2).attr('vector-effect', 'non-scaling-stroke');
+  bg.append('text').attr('y', 105).attr('text-anchor', 'middle').attr('font-size', 300).attr('font-weight', 700).attr('fill', 'var(--ink)').text('H');
+  bg.append('text').attr('x', 330).attr('y', 100).attr('font-size', 280).attr('font-weight', 600).attr('fill', 'var(--ink)').attr('paint-order', 'stroke').attr('stroke', 'var(--land)').attr('stroke-width', 60).text('Posko dron');
+  drawBuf();
+}
+function drawBuf(){
+  lay.buf.selectAll('*').remove();
+  lay.buf.selectAll('circle').data(W.wells).join('circle').attr('cx', (d) => d[0]).attr('cy', (d) => FY(d[1])).attr('r', P.b).attr('fill', 'url(#arsir)');
+}
+function marker(sel){
+  sel.each(function(c){
+    const g = d3.select(this); g.selectAll('*').remove();
+    const s = 220, col = PRI[c.prio];
+    const done = c.visit !== null && c.visit <= month;
+    if (c.id === sel_) g.append('circle').attr('r', s * 2.3).attr('fill', 'none').attr('stroke', 'var(--ink)').attr('stroke-width', 2).attr('vector-effect', 'non-scaling-stroke');
+    let el;
+    if (c.kanal === 'termal') el = g.append('path').attr('d', `M0 ${-s * 1.3}L${s * 1.15} ${s * .8}H${-s * 1.15}Z`);
+    else if (c.prio === 4) el = g.append('circle').attr('r', s * .75);
+    else el = g.append('rect').attr('x', -s).attr('y', -s).attr('width', 2 * s).attr('height', 2 * s);
+    const hollow = c.prio === 3 || (done && c.res !== 'ilegal');
+    el.attr('fill', done && c.res === 'ilegal' ? 'var(--ink)' : hollow ? 'var(--paper)' : col)
+      .attr('stroke', c.prio === 3 || (done && c.res !== 'ilegal') ? col : 'var(--ink)')
+      .attr('stroke-width', c.prio === 3 || done ? 2.6 : 1).attr('vector-effect', 'non-scaling-stroke');
+    if (done && c.res === 'ilegal') g.append('path').attr('d', `M${-s * .55} ${c.kanal === 'termal' ? s * .2 : 0}l${s * .4} ${s * .42}l${s * .75} ${-s * .9}`).attr('fill', 'none').attr('stroke', 'var(--paper)').attr('stroke-width', 2.4).attr('vector-effect', 'non-scaling-stroke');
+    if (done && c.res === 'palsu') g.append('path').attr('d', `M${-s * .6} ${s * .6}L${s * .6} ${-s * .6}`).attr('stroke', col).attr('stroke-width', 2.4).attr('vector-effect', 'non-scaling-stroke');
+    if (done && c.res === 'legal') g.append('circle').attr('r', s * .25).attr('fill', col);
+  });
+}
+let sel_ = null;
+function drawDynamic(pulse){
+  const vis = R.C.filter((c) => c.m <= month);
+  const g = lay.cand.selectAll('g.c').data(vis, (c) => c.id);
+  g.exit().remove();
+  const ge = g.enter().append('g').attr('class', 'c').style('cursor', 'pointer').on('click', (ev, c) => { select(c.id); });
+  ge.append('title');
+  const all = ge.merge(g).attr('transform', (c) => `translate(${c.x},${FY(c.y)})`);
+  sel_ = sel; marker(all);
+  all.select('title').text((c) => `${c.id}, ${PRL[c.prio]}, ${c.desa}`);
+  all.sort((a, b) => (a.id === sel) - (b.id === sel));
+  if (pulse) all.filter((c) => c.m === month).append('circle').attr('r', 260).attr('fill', 'none').attr('stroke', 'var(--p1)').attr('stroke-width', 1.6).attr('vector-effect', 'non-scaling-stroke').transition().duration(1400 / spd()).attr('r', 1200).attr('opacity', 0).remove();
+  lay.rand.selectAll('*').remove();
+  if ($('lyRand') && $('lyRand').checked){
+    const used = R.M[month - 1] ? R.M[month - 1].used : 0;
+    lay.rand.selectAll('circle').data(W.patrol.slice(0, used)).join('circle').attr('cx', (d) => d[0]).attr('cy', (d) => FY(d[1])).attr('r', 399).attr('fill', 'none').attr('stroke', 'var(--ink2)').attr('stroke-width', 1.2).attr('stroke-dasharray', '3 3').attr('vector-effect', 'non-scaling-stroke');
+  }
+  lay.fly.selectAll('*').remove();
+  R.sorties.filter((s) => s.m === month).forEach((s) => lay.fly.append('line').attr('x1', W.base[0]).attr('y1', FY(W.base[1])).attr('x2', s.x).attr('y2', FY(s.y)).attr('stroke', 'var(--ink)').attr('stroke-width', 1.2).attr('stroke-dasharray', '2 4').attr('opacity', .8).attr('vector-effect', 'non-scaling-stroke'));
+}
+function setView(v){ view = v; svg.attr('viewBox', v.join(' ')); drawFrame(); drawScale(); }
+function fit(){ const el = $('map'); const w = el.clientWidth || 800, h = el.clientHeight || 600; const pad = 250; const s = Math.max((L + 2 * pad) / w, (L + 2 * pad) / h); setView([L / 2 - w * s / 2, L / 2 - h * s / 2, w * s, h * s]); }
+function zoom(f, cx, cy){ const [x, y, w, h] = view; cx = cx ?? x + w / 2; cy = cy ?? y + h / 2; setView([cx - (cx - x) * f, cy - (cy - y) * f, w * f, h * f]); }
+
+// bingkai koordinat: garis tepi peta dan tanda km yang ikut bergeser
+function drawFrame(){
+  const fr = d3.select('#frame'); fr.selectAll('*').remove();
+  const sb = $('sheet').getBoundingClientRect(), mb = $('mapbox').getBoundingClientRect();
+  if (!mb.width) return;
+  const ox = mb.left - sb.left, oy = mb.top - sb.top, w = mb.width, h = mb.height;
+  fr.append('rect').attr('x', ox - 7).attr('y', oy - 7).attr('width', w + 14).attr('height', h + 14).attr('fill', 'none').attr('stroke', 'var(--ink)').attr('stroke-width', .8);
+  fr.append('rect').attr('x', ox).attr('y', oy).attr('width', w).attr('height', h).attr('fill', 'none').attr('stroke', 'var(--ink)').attr('stroke-width', 1.6);
+  const [vx, vy, vw] = view, s = w / vw;
+  const step = [200, 500, 1000, 2000, 5000].find((t) => t * s >= 34) || 5000;
+  const lab = (v) => fmt(v / 1000, step < 1000 ? 1 : 0);
+  for (let e = Math.ceil(vx / step) * step; e <= vx + vw; e += step){
+    const px = ox + (e - vx) * s; if (px < ox + 1 || px > ox + w - 1) continue;
+    fr.append('path').attr('d', `M${px} ${oy - 7}V${oy}M${px} ${oy + h}V${oy + h + 7}`).attr('stroke', 'var(--ink)').attr('stroke-width', 1);
+    fr.append('text').attr('x', px).attr('y', oy - 11).attr('text-anchor', 'middle').text(lab(e));
+  }
+  const nTop = L - vy, nBot = L - vy - h / s;
+  for (let n = Math.ceil(nBot / step) * step; n <= nTop; n += step){
+    const py = oy + (L - n - vy) * s; if (py < oy + 1 || py > oy + h - 1) continue;
+    fr.append('path').attr('d', `M${ox - 7} ${py}H${ox}M${ox + w} ${py}H${ox + w + 7}`).attr('stroke', 'var(--ink)').attr('stroke-width', 1);
+    fr.append('text').attr('x', ox - 11).attr('y', py + 4).attr('text-anchor', 'end').text(lab(n));
+  }
+  fr.append('text').attr('x', ox + w + 10).attr('y', oy - 11).attr('text-anchor', 'start').text('km T');
+  fr.append('text').attr('x', ox - 11).attr('y', oy + h + 20).attr('text-anchor', 'end').text('km U');
+}
+function drawScale(){
+  lay.ui.selectAll('.scale').remove();
+  const [x, y, w, h] = view, u = w / ($('map').clientWidth || 800);
+  const km = w > 12000 ? 4000 : w > 5000 ? 2000 : w > 2200 ? 1000 : 400;
+  const g = lay.ui.append('g').attr('class', 'scale').attr('transform', `translate(${x + 16 * u},${y + h - 18 * u})`);
+  g.append('rect').attr('x', -8 * u).attr('y', -40 * u).attr('width', km + 62 * u).attr('height', 52 * u).attr('fill', 'var(--paper)').attr('stroke', 'var(--ink)').attr('stroke-width', .8).attr('vector-effect', 'non-scaling-stroke');
+  [0, 1, 2, 3].forEach((i) => g.append('rect').attr('x', i * km / 4).attr('y', -8 * u).attr('width', km / 4).attr('height', 6 * u).attr('fill', i % 2 ? 'var(--paper)' : 'var(--ink)').attr('stroke', 'var(--ink)').attr('stroke-width', 1).attr('vector-effect', 'non-scaling-stroke'));
+  [[0, '0'], [km / 2, fmt(km / 2000, km < 2000 ? 1 : 0)], [km, fmt(km / 1000, km < 1000 ? 1 : 0) + ' km']].forEach(([px, t], i) => g.append('text').attr('x', px).attr('y', -14 * u).attr('text-anchor', i === 2 ? 'start' : 'middle').attr('dx', i === 2 ? -4 * u : 0).attr('font-size', 12 * u).attr('fill', 'var(--ink)').text(t));
+  const n = g.append('g').attr('transform', `translate(${km + 36 * u},${-14 * u})`);
+  n.append('path').attr('d', `M0 ${-20 * u}L${7 * u} ${4 * u}L0 ${-1 * u}Z`).attr('fill', 'var(--ink)');
+  n.append('path').attr('d', `M0 ${-20 * u}L${-7 * u} ${4 * u}L0 ${-1 * u}Z`).attr('fill', 'var(--paper)').attr('stroke', 'var(--ink)').attr('stroke-width', 1).attr('vector-effect', 'non-scaling-stroke');
+  n.append('text').attr('y', 18 * u).attr('text-anchor', 'middle').attr('font-size', 12 * u).attr('font-weight', 700).attr('fill', 'var(--ink)').text('U');
+}
+{ let drag = null; const el = $('map');
+  el.addEventListener('pointerdown', (e) => { if (e.target.closest('g.c')) return; drag = {x:e.clientX, y:e.clientY, v:[...view]}; el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing'; });
+  el.addEventListener('pointermove', (e) => { if (!drag) return; const u = view[2] / el.clientWidth; setView([drag.v[0] - (e.clientX - drag.x) * u, drag.v[1] - (e.clientY - drag.y) * u, view[2], view[3]]); });
+  const end = () => { if (drag) { drag = null; el.style.cursor = 'grab'; } };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('wheel', (e) => { e.preventDefault(); const r = el.getBoundingClientRect(), u = view[2] / r.width; zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, view[0] + (e.clientX - r.left) * u, view[1] + (e.clientY - r.top) * u); }, {passive:false});
+}
+
+// ---------- keterangan ----------
+function legend(){
+  const sw = (inner) => `<svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true">${inner}</svg>`;
+  const items = [
+    ['lyWell', true, sw('<circle cx="6" cy="9" r="2" fill="var(--ink)"/><circle cx="12" cy="6" r="2" fill="var(--ink)"/><circle cx="16" cy="12" r="2" fill="var(--ink)"/>'), 'Titik nol: sumur terdaftar per Oktober 2025'],
+    ['lyBuf', true, sw('<defs><pattern id="lgh" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--paper)"/><line x1="0" y1="0" x2="0" y2="4" stroke="var(--ink)" stroke-width="1.4" stroke-opacity=".6"/></pattern></defs><rect x="1" y="2" width="20" height="14" fill="url(#lgh)" stroke="var(--ink)" stroke-width=".6"/>'), 'Penyangga <i>b</i> di sekitar titik nol'],
+    ['lyZone', false, sw('<path d="M1 15A14 14 0 0 1 21 3" fill="none" stroke="var(--p3)" stroke-width="1.4" stroke-dasharray="3 2"/>'), 'Batas 2 km dari titik nol'],
+    ['lyDesa', true, sw('<path d="M1 9h20" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="6 2 1.5 2" stroke-opacity=".7"/>'), 'Batas desa'],
+    ['lyRand', false, sw('<circle cx="11" cy="9" r="7" fill="none" stroke="var(--ink2)" stroke-width="1.2" stroke-dasharray="2 2"/>'), 'Jangkauan patroli acak (pembanding)'],
+    [null, null, glyph(1, 'termal', 18), 'P1: klaster panas persisten, diduga penyulingan'],
+    [null, null, glyph(2, 'lahan', 18), 'P2: bukaan baru di luar penyangga, dalam 2 km'],
+    [null, null, glyph(3, 'lahan', 18), 'P3: bukaan baru lebih dari 2 km'],
+    [null, null, glyph(4, 'lahan', 18), 'Rendah: bukaan di dalam penyangga, untuk audit'],
+    [null, null, sw('<rect x="3" y="1" width="16" height="16" fill="var(--ink)"/><path d="M6.5 9l3 3 6-6.5" fill="none" stroke="var(--paper)" stroke-width="1.8"/>'), 'Sudah dikunjungi: terkonfirmasi ilegal'],
+    [null, null, sw('<rect x="4" y="2" width="14" height="14" fill="var(--paper)" stroke="var(--p2)" stroke-width="2"/><path d="M6 14L16 4" stroke="var(--p2)" stroke-width="2"/>'), 'Sudah dikunjungi: alarm palsu'],
+    [null, null, sw('<circle cx="11" cy="9" r="7.5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.2"/><text x="11" y="12.6" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)" font-family="Barlow Semi Condensed,sans-serif">H</text>'), 'Posko dron dan garis sorti bulan ini'],
+  ];
+  const row = ([id, on, s, t]) => id
+    ? `<div class="lg"><label><input type="checkbox" id="${id}"${on ? ' checked' : ''}>${s}<span>${t}</span></label></div>`
+    : `<div class="lg">${s}<span>${t}</span></div>`;
+  $('legend').innerHTML = '<h3>Lapisan peta, centang untuk menampilkan</h3>' + items.slice(0, 5).map(row).join('') + '<h3>Kandidat dari satelit</h3>' + items.slice(5).map(row).join('');
+  [['lyWell', 'well'], ['lyBuf', 'buf'], ['lyZone', 'zone'], ['lyDesa', 'desa']].forEach(([i, k]) => { const f = () => lay[k].attr('display', $(i).checked ? null : 'none'); $(i).addEventListener('change', f); f(); });
+  $('lyRand').addEventListener('change', () => drawDynamic(false));
+}
+
+// ---------- kolom tepi ----------
+function margin(){
+  const m = R.M[month - 1] || {found:0, rfound:0, tot:0, used:0, cand:0, ctrue:0, blind:0};
+  const n = Math.max(1, m.tot);
+  $('duel').innerHTML = `
+   <div class="row"><div class="lab"><b>Triase berbasis pengecualian</b>, dron dikirim menurut antrean</div><div class="track" style="--n:${n}"><div class="fill" style="width:calc(${m.found / n * 100}% + 1px)"></div></div><div class="num">${m.found}</div></div>
+   <div class="row rnd"><div class="lab"><b>Patroli acak</b> dengan jumlah sorti yang sama</div><div class="track" style="--n:${n}"><div class="fill" style="width:calc(${m.rfound / n * 100}% + 1px)"></div></div><div class="num">${m.rfound}</div></div>
+   <p class="note">Dari ${m.tot} sumur ilegal dan tungku yang sudah ada sampai ${BULP[month - 1]}. Satu kotak pada lajur = satu target.</p>`;
+  const ypx = m.used ? m.found / m.used : 0, yr = m.used ? m.rfound / m.used : 0;
+  const q = R.C.filter((c) => c.m <= month && (c.visit === null || c.visit > month) && c.prio < 4).length;
+  $('ledger').innerHTML = [
+    ['Temuan per sorti', `patroli acak ${fmt(yr, 2)}`, fmt(ypx, 2)],
+    ['Sorti terpakai', `dari ${12 * P.spm} setahun, ${Math.round(P.aud * 100)}% untuk audit acak`, m.used],
+    ['Presisi kandidat', `${m.ctrue} benar dari ${m.cand} kandidat`, `${m.cand ? fmt(100 * m.ctrue / m.cand) : 0}%`],
+    ['Kandidat menunggu', 'belum dikunjungi', q],
+    ['Titik buta penyangga', `sumur baru dalam ${P.b} m dari titik nol`, m.blind],
+  ].map(([a, b, c]) => `<dt>${a}<small>${b}</small></dt><dd>${c}</dd>`).join('');
+}
+function queue(){
+  const nm = Math.min(12, month + 1);
+  $('qTitle').textContent = month >= 12 ? 'Antrean tersisa di akhir tahun' : `Antrean sorti ${BULP[nm - 1]}`;
+  const q = R.C.filter((c) => c.m <= month && (c.visit === null || c.visit > month)).sort((a, b) => a.prio - b.prio || a.dmin - b.dmin);
+  $('queue').innerHTML = q.slice(0, 40).map((c, i) => `<button class="q${c.id === sel ? ' sel' : ''}" data-id="${esc(c.id)}"><span class="n">${c.prio < 4 ? i + 1 : ''}</span>${glyph(c.prio, c.kanal)}<span class="id">${esc(c.id)}<small>${esc(c.desa)}</small></span><span class="d">${c.kanal === 'termal' ? 'termal' : fmt(c.dmin) + ' m'}</span></button>`).join('') || '<div class="empty">Belum ada kandidat. Putar simulasi untuk memulai.</div>';
+}
+$('queue').addEventListener('click', (e) => { const b = e.target.closest('button[data-id]'); if (b) select(b.dataset.id, true); });
+function rule(c){
+  const dm = `<i>d</i><sub>min</sub>`;
+  if (c.prio === 1) return 'Klaster panas muncul pada sedikitnya 2 tanggal cerah. Penyulingan rakyat belum dilegalkan, jadi tidak ada registri yang membenarkannya.';
+  if (c.prio === 4) return `Di dalam penyangga: ${dm} = ${fmt(c.dmin)} m, tidak lebih dari <i>b</i> = ${P.b} m. Masuk kerangka sampel audit acak.`;
+  if (c.prio === 2) return `Di luar penyangga tetapi dekat lapangan lama: ${dm} = ${fmt(c.dmin)} m, antara ${P.b} m dan 2 km.`;
+  return `Jauh dari titik nol: ${dm} = ${fmt(c.dmin)} m, lebih dari 2 km.`;
+}
+function detail(){
+  const c = sel && R.byId[sel];
+  if (!c || c.m > month){ $('detail').innerHTML = '<h3>Kandidat terpilih</h3><p class="sub" style="margin:6px 0 0">Pilih simbol di peta atau baris antrean untuk melihat sinyal satelit, alasan prioritas, dan hasil kunjungan dron.</p>'; return; }
+  const done = c.visit !== null && c.visit <= month;
+  const sig = c.kanal === 'termal'
+    ? (c.detections ? `<dt>Deteksi TAI</dt><dd>${c.detections.filter((d) => d[0] <= month).length} tanggal cerah</dd>` : `<dt>TAI maks.</dt><dd>${fmt(c.tai, 2)}</dd>`)
+    : `<dt>Sinyal lahan</dt><dd>ΔVH ${fmt(c.dVH, 1)} dB, ΔNDVI ${fmt(c.dNDVI, 2)}</dd>${c.area_ha ? `<dt>Luas bukaan</dt><dd>${fmt(c.area_ha, 2)} ha</dd>` : ''}`;
+  const spark = c.detections ? `<div class="spark" aria-label="Nilai TAI per deteksi">${c.detections.filter((d) => d[0] <= month).map((d) => `<div title="${BULP[d[0] - 1]}: TAI ${fmt(d[1], 2)}" style="height:${Math.min(100, d[1] / 3 * 100)}%"></div>`).join('')}</div>` : '';
+  const v = !done ? `<div class="verdict">Menunggu sorti dron.</div>`
+    : c.res === 'ilegal' ? `<div class="verdict ok">Terkonfirmasi ilegal pada ${BULP[c.visit - 1]}, dilaporkan ke pemda.</div>`
+    : c.res === 'legal' ? `<div class="verdict">Aktivitas di tapak terdaftar, tidak ditindak.</div>`
+    : `<div class="verdict">Alarm palsu (${esc(c.sebab || 'tanpa aktivitas')}). Hasilnya disimpan sebagai label untuk menyetel ambang.</div>`;
+  $('detail').innerHTML = `<h3>${esc(c.id)} <span>${glyph(c.prio, c.kanal)}${PRL[c.prio]}</span></h3>
+   <div class="sub">${c.kanal === 'termal' ? 'Kanal termal, Sentinel-2 L1C' : 'Kanal lahan, Sentinel-1 GRD dan Sentinel-2 L2A'}</div>
+   <dl><dt>Desa</dt><dd>${esc(c.desa)}</dd><dt>Koordinat</dt><dd>${fmt(c.x / 1000, 2)} km T, ${fmt(c.y / 1000, 2)} km U</dd>
+   <dt>Terdeteksi</dt><dd>${hashDay(c.id)} ${BULP[c.m - 1]} 2027, ambang v0.3</dd>${sig}
+   <dt>Prioritas</dt><dd>${rule(c)}</dd></dl>${spark}${v}`;
+}
+function select(id, pan){ sel = id; const c = R.byId[id]; if (pan && c){ const [, , w, h] = view; setView([c.x - w / 2, FY(c.y) - h / 2, w, h]); } drawDynamic(false); queue(); detail(); }
+
+// ---------- grafik dan laporan ----------
+function chart(){
+  const el = $('chart'), w = el.clientWidth || 500, h = el.clientHeight || 240, ml = 30, mr = 104, mt = 14, mb = 26;
+  const s = d3.select(el); s.selectAll('*').remove(); s.attr('viewBox', `0 0 ${w} ${h}`);
+  const M = R.M, ymax = Math.max(4, d3.max(M, (d) => d.tot));
+  const x = d3.scaleLinear([1, 12], [ml, w - mr]), y = d3.scaleLinear([0, ymax], [h - mb, mt]).nice();
+  y.ticks(4).forEach((t) => { s.append('line').attr('x1', ml).attr('x2', w - mr).attr('y1', y(t)).attr('y2', y(t)).attr('stroke', 'var(--rule)'); s.append('text').attr('x', ml - 8).attr('y', y(t) + 4).attr('text-anchor', 'end').attr('font-size', 13).attr('fill', 'var(--ink2)').text(t); });
+  s.append('line').attr('x1', ml).attr('x2', w - mr).attr('y1', h - mb).attr('y2', h - mb).attr('stroke', 'var(--ink)');
+  BUL.forEach((b, i) => { const m = i + 1; s.append('line').attr('x1', x(m)).attr('x2', x(m)).attr('y1', h - mb).attr('y2', h - mb + 4).attr('stroke', 'var(--ink)'); if (m % 3 === 1 || m === 12) s.append('text').attr('x', x(m)).attr('y', h - 6).attr('text-anchor', 'middle').attr('font-size', 13).attr('fill', 'var(--ink2)').text(b); });
+  s.append('rect').attr('x', x(month) - 1).attr('y', mt).attr('width', 2).attr('height', h - mb - mt).attr('fill', 'var(--p1)').attr('opacity', .8);
+  const ln = (k) => d3.line().x((d) => x(d.m)).y((d) => y(d[k]));
+  const ser = [['tot', 'Sudah ada', 'var(--ink2)', '2 3', 1.4], ['found', 'Triase', 'var(--ink)', null, 3], ['rfound', 'Patroli acak', 'var(--p4)', null, 2.2]];
+  const last = M[11]; const ys = {};
+  ser.forEach(([k]) => ys[k] = y(last[k]) + 4);
+  if (Math.abs(ys.found - ys.tot) < 15) ys.tot = ys.found - 15;
+  ser.forEach(([k, lab, col, da, sw]) => {
+    s.append('path').attr('d', ln(k)(M)).attr('fill', 'none').attr('stroke', col).attr('stroke-width', sw).attr('stroke-dasharray', da);
+    s.append('text').attr('x', x(12) + 8).attr('y', ys[k]).attr('font-size', 14).attr('font-weight', k === 'found' ? 700 : 500).attr('fill', col === 'var(--p4)' ? 'var(--ink2)' : col).text(`${lab} ${last[k]}`);
+  });
+  const m = M[month - 1];
+  $('chartNote').textContent = `Kedua cara memakai ${R.sorties.length} sorti setahun. Sampai ${BULP[month - 1]}, triase menemukan ${m.found} target, patroli acak ${m.rfound}.`;
+}
+function bars(){
+  const rows = W.desa.map((d) => { const v = R.C.filter((c) => c.desa === d.n && c.visit !== null && c.visit <= month); return {n:d.n, a:v.filter((c) => c.res === 'ilegal').length, b:v.filter((c) => c.res === 'palsu').length}; })
+    .filter((r) => r.a + r.b).sort((p, q) => q.a - p.a || q.b - p.b);
+  const mx = Math.max(1, ...rows.map((r) => r.a + r.b));
+  $('bars').innerHTML = rows.map((r) => `<div class="r"><span>${esc(r.n)}</span><span class="bb"><i style="width:${r.a / mx * 100}%;background:var(--p1)"></i><i style="width:${r.b / mx * 100}%;background:var(--p4)"></i></span><span>${r.a} : ${r.b}</span></div>`).join('') || '<div class="empty">Belum ada kunjungan dron.</div>';
+}
+function logv(){ $('log').innerHTML = R.log.filter((l) => l.m <= month).slice().reverse().slice(0, 80).map((l) => `<tr><td class="c">${BUL[l.m - 1]} 2027</td><td class="c">${esc(l.id)}</td><td>${esc(l.what)}</td><td>${esc(l.src)}</td><td class="c">${l.pr}</td></tr>`).join(''); }
+function ruler(){
+  const n = BUL.map((b, i) => R.C.filter((c) => c.m === i + 1 && c.prio < 4).length), mx = Math.max(1, ...n);
+  $('ruler').innerHTML = BUL.map((b, i) => `<button data-m="${i + 1}" class="${i + 1 === month ? 'on' : i + 1 < month ? 'past' : ''}" aria-label="${BULP[i]} 2027, ${n[i]} kandidat baru"${i + 1 === month ? ' aria-current="true"' : ''}><span class="bar"><i style="height:${3 + 27 * n[i] / mx}px"></i></span><span class="seg"></span><span>${b}</span></button>`).join('');
+}
+$('ruler').addEventListener('click', (e) => { const b = e.target.closest('button[data-m]'); if (b && !playing){ month = +b.dataset.m; renderAll(true); status(''); } });
+function renderAll(pulse){ $('now').textContent = `${BULP[month - 1]} 2027`; ruler(); drawDynamic(pulse); margin(); queue(); detail(); chart(); bars(); logv(); }
+
+// ---------- animasi ----------
+const spd = () => +$('spd').value;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms / spd()));
+function status(t){ $('status').textContent = t; }
+async function sweep(){
+  const g = lay.fly.append('g');
+  const band = g.append('rect').attr('x', -3600).attr('y', -400).attr('width', 3200).attr('height', L + 800).attr('fill', 'var(--hydro)').attr('opacity', .14);
+  const edge = g.append('line').attr('x1', -400).attr('x2', -400).attr('y1', -400).attr('y2', L + 400).attr('stroke', 'var(--hydro)').attr('stroke-width', 2).attr('vector-effect', 'non-scaling-stroke');
+  status(`Satelit melintas. Tier 1 menapis citra ${BULP[month]}.`);
+  band.transition().duration(1100 / spd()).ease(d3.easeLinear).attr('x', L + 400);
+  edge.transition().duration(1100 / spd()).ease(d3.easeLinear).attr('x1', L + 3600).attr('x2', L + 3600);
+  await sleep(1150); g.remove();
+}
+async function fly(s){
+  const [bx, by] = W.base, sx = bx, sy = FY(by), tx = s.x, ty = FY(s.y);
+  const g = lay.fly.append('g');
+  g.append('line').attr('x1', sx).attr('y1', sy).attr('x2', tx).attr('y2', ty).attr('stroke', 'var(--ink)').attr('stroke-width', 1.6).attr('stroke-dasharray', '2 4').attr('vector-effect', 'non-scaling-stroke');
+  const d = g.append('g');
+  d.append('path').attr('d', 'M-150 -150L150 150M150 -150L-150 150').attr('stroke', 'var(--ink)').attr('stroke-width', 2.4).attr('vector-effect', 'non-scaling-stroke');
+  [[-150, -150], [150, -150], [-150, 150], [150, 150]].forEach(([a, b]) => d.append('circle').attr('cx', a).attr('cy', b).attr('r', 85).attr('fill', 'var(--paper)').attr('stroke', 'var(--ink)').attr('stroke-width', 1.6).attr('vector-effect', 'non-scaling-stroke'));
+  d.append('rect').attr('x', -70).attr('y', -70).attr('width', 140).attr('height', 140).attr('fill', 'var(--ink)');
+  d.attr('transform', `translate(${sx},${sy})`).transition().duration(650 / spd()).ease(d3.easeCubicInOut).attr('transform', `translate(${tx},${ty})`);
+  await sleep(700);
+  status(s.audit ? `Audit acak ${s.id}: ${s.n ? s.n + ' sumur baru ditemukan' : 'tidak ada sumur baru'}.` : `${s.id}: ${s.res === 'ilegal' ? 'terkonfirmasi ilegal' : s.res === 'legal' ? 'aktivitas di tapak terdaftar' : 'alarm palsu'}.`);
+  d.transition().duration(500 / spd()).attr('transform', `translate(${sx},${sy})`);
+  await sleep(520); g.remove();
+}
+async function step(){
+  if (month >= 12) return false;
+  await sweep(); month++;
+  const ss = R.sorties.filter((s) => s.m === month);
+  const vis = R.C.filter((c) => c.visit === month); vis.forEach((c) => c._v = c.visit); vis.forEach((c) => c.visit = null);
+  renderAll(true);
+  for (const s of ss){ if (!playing) break; await fly(s); const c = R.byId[s.id]; if (c) c.visit = c._v; drawDynamic(false); }
+  vis.forEach((c) => c.visit = c._v);
+  renderAll(false); status(`${BULP[month - 1]} selesai: ${ss.length} sorti terbang.`); return true;
+}
+function playUI(on){ $('playTxt').textContent = on ? 'Jeda' : 'Putar'; $('playIco').innerHTML = on ? '<path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor"/>' : '<path d="M2 1l9 5-9 5z" fill="currentColor"/>'; }
+async function play(){
+  if (playing){ playing = false; playUI(false); return; }
+  playing = true; playUI(true);
+  if (month >= 12){ month = 0; renderAll(false); }
+  while (playing && await step()){}
+  playing = false; playUI(false);
+}
+$('bPlay').addEventListener('click', play);
+$('bNext').addEventListener('click', () => { if (!playing && month < 12){ month++; renderAll(true); status(''); } });
+$('bPrev').addEventListener('click', () => { if (!playing && month > 1){ month--; renderAll(false); status(''); } });
+$('zIn').addEventListener('click', () => zoom(1 / 1.4)); $('zOut').addEventListener('click', () => zoom(1.4)); $('zFit').addEventListener('click', fit);
+
+// ---------- skenario ----------
+const OPT = {sFa:['fa', [5, 20, 50], (v) => v], sA50:['a50', [0.05, 0.1, 0.2], (v) => fmt(v, 2)], sB:['b', [100, 200, 400], (v) => v], sAud:['aud', [0, 0.1, 0.15, 0.2], (v) => Math.round(v * 100) + '%']};
+function seg(){
+  Object.entries(OPT).forEach(([id, [k, vals, f]]) => { $(id).innerHTML = vals.map((v) => `<button data-v="${v}" class="${P[k] === v ? 'on' : ''}${BASE[k] === v ? ' base' : ''}" aria-pressed="${P[k] === v}">${f(v)}</button>`).join(''); });
+  $('sSpm').value = P.spm; $('spmV').textContent = `${P.spm} (${12 * P.spm} setahun)`;
+}
+Object.entries(OPT).forEach(([id, [k]]) => $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; P[k] = +b.dataset.v; rerun(); }));
+$('sSpm').addEventListener('input', () => { P.spm = +$('sSpm').value; rerun(); });
+$('bBase').addEventListener('click', () => { P = {...BASE}; rerun(); });
+function rerun(){ try { localStorage.setItem('ptn-scn', JSON.stringify(P)); } catch (e) {} R = run(P); seg(); drawBuf(); renderAll(false); }
+$('bLoad').addEventListener('click', () => { try { const w = JSON.parse($('paste').value); if (!w.wells || !w.events || !w.clusters) throw new Error('format'); W = w; drawStatic(); legend(); rerun(); fit(); $('loadMsg').textContent = 'Skenario dimuat.'; } catch (e) { $('loadMsg').textContent = 'JSON tidak cocok: perlu kunci wells, events, dan clusters.'; } });
+
+// ---------- mulai ----------
+if (window.matchMedia('(max-width:1040px)').matches) $('legendBox').removeAttribute('open');
+R = run(P); seg(); drawStatic(); legend(); fit();
+const first = R.C.filter((c) => c.m <= month && c.prio === 1)[0]; sel = first ? first.id : null;
+renderAll(false);
+status('Tekan Putar untuk menjalankan satu tahun, atau pilih bulan pada skala waktu.');
+const ro = new ResizeObserver(() => { fit(); chart(); }); ro.observe($('mapbox'));
+if (document.fonts) document.fonts.ready.then(() => { drawFrame(); chart(); });
+}
+</script>
+</body>
+</html>
