@@ -512,7 +512,7 @@ function drawScale(){
 function legend(){
   const sw = (inner) => `<svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true">${inner}</svg>`;
   const items = [
-    ['lyWell', true, sw('<circle cx="6" cy="9" r="2" fill="var(--ink)"/><circle cx="12" cy="6" r="2" fill="var(--ink)"/><circle cx="16" cy="12" r="2" fill="var(--ink)"/>'), 'Titik nol: sumur terdaftar per Oktober 2025'],
+    ['lyWell', true, sw('<circle cx="6" cy="9" r="2" fill="var(--ink)"/><circle cx="12" cy="6" r="2" fill="var(--ink)"/><circle cx="16" cy="12" r="2" fill="var(--ink)"/>'), 'Titik nol sintetis, mewakili registri sumur yang ditutup Oktober 2025'],
     ['lyBuf', true, sw('<defs><pattern id="lgh" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--paper)"/><line x1="0" y1="0" x2="0" y2="4" stroke="var(--ink)" stroke-width="1.4" stroke-opacity=".6"/></pattern></defs><rect x="1" y="2" width="20" height="14" fill="url(#lgh)" stroke="var(--ink)" stroke-width=".6"/>'), 'Penyangga <i>b</i> di sekitar titik nol'],
     ['lyZone', false, sw('<path d="M1 15A14 14 0 0 1 21 3" fill="none" stroke="var(--p3)" stroke-width="1.4" stroke-dasharray="3 2"/>'), 'Batas 2 km dari titik nol'],
     ['lyDesa', true, sw('<path d="M1 9h20" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="6 2 1.5 2" stroke-opacity=".7"/>'), 'Batas desa'],
