@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantau Titik Nol: simulasi verifikasi sumur minyak masyarakat</title>
+<meta name="description" content="Prototipe simulasi pemantauan berjenjang sumur minyak masyarakat dan penyulingan ilegal terhadap registri titik nol. Data sintetis. Karya tulis LKTIN tim PAPER UHUY, Institut Teknologi Bandung.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2713%27 fill=%27%23F5F7F2%27 stroke=%27%231B2A3A%27 stroke-width=%273%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%274%27 fill=%27%23C8102E%27/%3E%3C/svg%3E">
+<style>
+/*__HURUF__*/
+:root{
+  color-scheme:light;
+  --paper:#F5F7F2;      /* kertas peta */
+  --ink:#1B2A3A;        /* tinta survei */
+  --ink2:#4A5A68;       /* keterangan */
+  --rule:#C3CCC5;       /* garis bantu */
+  --land:#E8EFDD;       /* lahan kebun */
+  --land-dot:#C8DAB0;   /* simbol tegakan sawit */
+  --hydro:#3D7FB8;      /* sungai */
+  --hydro-l:#A9CBE8;
+  --road:#8E5B33;
+  --road-l:#EFD9B8;
+  --p1:#C8102E; --p2:#E07B00; --p3:#2F6DB5; --p4:#8A948E;
+  --cond:"Barlow Semi Condensed","Arial Narrow",sans-serif;
+  --body:"Barlow",system-ui,sans-serif;
+  --serif:Georgia,serif;
+}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--body);font-variant-numeric:tabular-nums;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 4px var(--paper)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+h1,h2,h3{font-family:var(--cond);font-weight:600;margin:0;line-height:1.15}
+.nav{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px;font-family:var(--cond);font-size:15px}.nav a{color:var(--ink);text-underline-offset:3px;padding:4px 0}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--paper);padding:6px 10px;z-index:9}
+
+/* ---------- kepala lembar ---------- */
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 32px;align-items:end;padding:18px clamp(14px,2.4vw,32px) 12px;border-bottom:2px solid var(--ink)}
+.head h1{font-size:clamp(26px,3vw,36px);font-weight:700;letter-spacing:-.01em}
+.head p{margin:2px 0 0;color:var(--ink2);max-width:62ch}
+.sheetno{text-align:right;font-family:var(--cond);font-size:14px;line-height:1.35;color:var(--ink2)}
+.sheetno b{display:block;font-size:17px;color:var(--ink);font-weight:600}
+@media(max-width:720px){.head{grid-template-columns:minmax(0,1fr)}.sheetno{text-align:left}}
+
+/* ---------- tata letak utama ---------- */
+.main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);border-bottom:1px solid var(--ink)}
+.mapcol{padding:10px clamp(8px,1.6vw,22px) 16px;border-right:1px solid var(--ink)}
+.margin{padding:16px clamp(14px,1.8vw,26px) 20px;display:flex;flex-direction:column;gap:22px}
+@media(max-width:1040px){.main{grid-template-columns:minmax(0,1fr)}.mapcol{border-right:0;border-bottom:1px solid var(--ink)}}
+
+/* ---------- lembar peta + bingkai koordinat ---------- */
+.sheet{position:relative;padding:26px 26px 26px 44px}
+.mapbox{position:relative;height:clamp(440px,calc(100vh - 290px),860px);background:var(--land)}
+@media(max-width:1040px){.mapbox{height:auto;aspect-ratio:1/1;max-height:78vh}}
+@media(max-width:560px){.sheet{padding:22px 16px 20px 30px}}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#map text{font-family:var(--cond)}
+#frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#frame text{font-family:var(--cond);font-size:12px;fill:var(--ink2)}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;border:1px solid var(--ink);background:var(--paper)}
+.zoom button{width:34px;height:34px;border:0;background:transparent;display:grid;place-items:center}
+.zoom button+button{border-top:1px solid var(--rule)}
+.zoom button:hover{background:var(--land)}
+
+/* ---------- skala waktu ---------- */
+.time{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:end;padding:0 26px 0 44px}
+@media(max-width:560px){.time{padding:0 16px 0 30px;grid-template-columns:minmax(0,1fr)}}
+.time .cap{font-family:var(--cond);font-size:14px;color:var(--ink2);line-height:1.25;padding-bottom:20px}
+.ruler{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+.ruler button{border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:stretch;gap:3px;font-family:var(--cond);font-size:13px;color:var(--ink2)}
+.ruler .bar{height:30px;display:flex;align-items:flex-end;justify-content:center}
+.ruler .bar i{width:46%;background:var(--ink2);opacity:.35;display:block}
+.ruler .seg{height:8px;border:1px solid var(--ink);border-left-width:0;background:var(--paper)}
+.ruler button:first-child .seg{border-left-width:1px}
+.ruler button.past .seg{background:var(--ink)}
+.ruler button.past .bar i{opacity:.7}
+.ruler button.on .seg{background:var(--p1);border-color:var(--p1)}
+.ruler button.on .bar i{background:var(--p1);opacity:1}
+.ruler button.on{color:var(--ink);font-weight:700}
+.ruler button:hover .seg{outline:1px solid var(--ink);outline-offset:1px}
+
+/* ---------- keterangan (legenda + lapisan) ---------- */
+.legend{margin:18px 26px 0 44px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 22px;font-size:14px}
+@media(max-width:560px){.legend{margin:16px 16px 0 30px}}
+.legend h2{grid-column:1/-1;font-size:17px;margin-bottom:4px}
+.lg{display:flex;align-items:center;gap:10px;min-height:30px}
+.lg svg{flex:none}
+.lg input{width:17px;height:17px;margin:0;accent-color:var(--ink)}
+.lg label{display:flex;align-items:center;gap:10px;cursor:pointer}
+
+/* ---------- kolom tepi ---------- */
+.play{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px}
+.play .mo{font-family:var(--cond);font-size:clamp(28px,2.6vw,36px);font-weight:600;line-height:1}
+.play .st{grid-column:1/-1;min-height:2.6em;color:var(--ink2);font-size:14px;line-height:1.3}
+.btns{display:flex;gap:6px;align-items:center}
+.btn{height:40px;min-width:40px;border:1px solid var(--ink);background:var(--paper);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;border-radius:2px}
+.btn:hover{background:var(--land)}
+.btn.main{background:var(--ink);color:var(--paper);padding:0 16px;font-weight:600;min-width:104px}
+.btn.main:hover{background:#2C4258}
+select.btn{padding:0 6px}
+.margin h2{font-size:19px;margin-bottom:8px}
+.duel{display:grid;gap:10px}
+.duel .row{display:grid;grid-template-columns:minmax(0,1fr) 3.2ch;gap:4px 10px;align-items:center}
+.duel .lab{grid-column:1/-1;font-size:14px;color:var(--ink2);line-height:1.2}
+.duel .lab b{color:var(--ink);font-weight:600}
+.duel .track{height:18px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n) - 1px),var(--rule) calc(100%/var(--n) - 1px) calc(100%/var(--n)));border:1px solid var(--rule);position:relative}
+.duel .fill{position:absolute;left:-1px;top:-1px;bottom:-1px;background:var(--ink)}
+.duel .row.rnd .fill{background:var(--p4)}
+.duel .num{font-family:var(--cond);font-size:26px;font-weight:700;line-height:1;text-align:right}
+.duel .row.rnd .num{color:var(--ink2)}
+.duel .note{font-size:14px;color:var(--ink2);margin:0}
+.ledger{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:14.5px}
+.ledger dt,.ledger dd{padding:7px 0;border-top:1px solid var(--rule);margin:0}
+.ledger dt{color:var(--ink2);line-height:1.25}
+.ledger dt small{display:block;font-size:13px}
+.ledger dd{text-align:right;font-family:var(--cond);font-size:19px;font-weight:600;line-height:1.1;padding-left:14px}
+.qlist{max-height:268px;overflow:auto;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
+.q{display:grid;grid-template-columns:2.2ch 18px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--rule);background:transparent;text-align:left;padding:7px 4px;font-size:14px}
+.q:last-child{border-bottom:0}
+.q:hover{background:var(--land)}
+.q.sel{background:var(--land);box-shadow:inset 3px 0 0 var(--ink)}
+.q .n{font-family:var(--cond);color:var(--ink2);text-align:right}
+.q .id{font-weight:600}
+.q .id small{font-weight:400;color:var(--ink2);margin-left:6px}
+.q .d{font-family:var(--cond);color:var(--ink2)}
+.empty{color:var(--ink2);font-size:14px;padding:8px 0}
+.card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:10px 0 0;font-size:14px}
+.card dt{color:var(--ink2)}.card dd{margin:0}
+.card .sub{color:var(--ink2);font-size:14px}
+.card h3{font-size:22px;display:flex;align-items:center;gap:10px}
+.card h3 span{font-family:var(--body);font-size:14px;font-weight:500;color:var(--ink2);display:inline-flex;align-items:center;gap:6px}
+.spark{display:flex;align-items:flex-end;gap:3px;height:40px;margin-top:12px;border-bottom:1px solid var(--ink)}
+.spark div{flex:1;background:var(--p1);min-height:2px}
+.verdict{margin-top:12px;padding:9px 12px;border-left:4px solid var(--ink2);background:var(--land);font-size:14px}
+.verdict.ok{border-left-color:var(--p1);background:#C8102E14}
+
+@media(max-width:1040px){main.main{display:flex;flex-direction:column}.mapcol,.margin{display:contents}.play{order:-1;padding:14px clamp(14px,2.4vw,32px) 4px}.margin>section{padding:20px clamp(14px,2.4vw,32px) 4px}.margin>section:last-child{padding-bottom:24px}.sheet{margin-top:4px}}
+@media(max-width:560px){.play{grid-template-columns:minmax(0,1fr)}.play .st{min-height:0}}
+/* ---------- ulangan, biaya, bukti ---------- */
+.blok{padding:22px clamp(14px,2.4vw,32px) 26px;border-bottom:1px solid var(--ink)}
+.blok>h2{font-size:22px}.blok .lead{margin:4px 0 16px;color:var(--ink2);max-width:78ch}
+.dua{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 40px;align-items:start}
+@media(max-width:900px){.dua{grid-template-columns:minmax(0,1fr)}}
+#hist,#langit,#nyata{width:100%;display:block;overflow:visible}#hist{height:230px}#langit{height:170px}
+#hist text,#langit text,#nyata text{font-family:var(--cond)}
+.isian{display:grid;gap:6px}.isian label{font-weight:600}.isian label span{font-weight:400;color:var(--ink2);font-size:14px}.isian input{font-size:14px;max-width:100%}.isian input::file-selector-button{font:inherit;height:36px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:2px;padding:0 12px;margin-right:10px;cursor:pointer}.isian input::file-selector-button:hover{background:var(--land)}.isian textarea{width:100%;border:1px solid var(--ink);background:var(--paper);border-radius:2px;padding:8px 10px;font-size:14px;line-height:1.5;resize:vertical;white-space:pre;overflow:auto;font-variant-numeric:tabular-nums}#sendiri .alat{margin-top:14px}
+.besar{font-family:var(--cond);font-size:clamp(30px,3.4vw,44px);font-weight:700;line-height:1.05;margin:0 0 6px}
+.form{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px 14px;align-items:center;font-size:14.5px}
+.form label small{display:block;color:var(--ink2);font-size:13px;line-height:1.3}
+.form input{height:36px;border:1px solid var(--ink);background:var(--paper);padding:0 8px;text-align:right;border-radius:2px;width:100%;font-variant-numeric:tabular-nums}
+.uji td:first-child{width:27%;font-weight:600}.uji td:last-child{width:19%;font-family:var(--cond);font-weight:600}
+@media(max-width:700px){.uji thead{display:none}.uji tr{display:block;border-bottom:1px solid var(--rule);padding:8px 0}.uji td,.uji td:first-child,.uji td:last-child{display:block;width:auto;border:0;padding:2px 0}}
+.vk{display:inline-flex;gap:7px;align-items:baseline}.vk::before{content:"";width:9px;height:9px;flex:none;background:var(--p4)}.vk.ya::before{background:#2E7D4F}.vk.tdk::before{background:var(--p1)}.vk.sbg::before{background:var(--p2)}
+.alat{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+/* ---------- bagian bawah ---------- */
+.tren{margin:26px 26px 0 44px}.tren h2{font-size:19px}.tren .lead{margin:4px 0 12px;color:var(--ink2);font-size:14px}
+@media(max-width:560px){.tren{margin:22px 16px 0 30px}}
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid var(--ink)}
+.lower>section{padding:20px clamp(14px,2vw,28px) 24px}
+.lower>section+section{border-left:1px solid var(--rule)}
+@media(max-width:1040px){.lower{grid-template-columns:minmax(0,1fr)}.lower>section+section{border-left:0;border-top:1px solid var(--rule)}}
+.lower h2{font-size:19px}
+.lower p.lead{margin:4px 0 12px;color:var(--ink2);font-size:14px;max-width:60ch}
+#chart{width:100%;height:240px;display:block;overflow:visible}
+#chart text{font-family:var(--cond)}
+.ctl{margin:0 0 16px}
+.ctl .t{font-size:14px;font-weight:600;margin-bottom:6px}
+.ctl .t small{font-weight:400;color:var(--ink2)}
+.opt{display:inline-flex;border:1px solid var(--ink);border-radius:2px;overflow:hidden}
+.opt button{border:0;background:var(--paper);height:36px;padding:0 14px;font-family:var(--cond);font-size:15px;font-weight:500}
+.opt button+button{border-left:1px solid var(--ink)}
+.opt button:hover{background:var(--land)}
+.opt button.on{background:var(--ink);color:var(--paper)}
+.opt button.base::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin-left:6px;vertical-align:middle;opacity:.6}
+input[type=range]{width:100%;accent-color:var(--ink);margin:4px 0 0}
+.link{border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:3px;color:var(--ink);font-size:14px}
+.desa{display:grid;gap:3px}
+.desa .r{display:grid;grid-template-columns:62px minmax(0,1fr) 34px;gap:10px;align-items:center;font-size:14px;min-height:22px}
+.desa .r span:first-child{font-family:var(--cond)}
+.desa .bb{display:flex;height:11px;gap:2px}
+.desa .bb i{display:block;height:100%}
+.desa .r span:last-child{font-family:var(--cond);color:var(--ink2);text-align:right}
+.log{padding:20px clamp(14px,2.4vw,32px) 8px}
+.log h2{font-size:19px}
+.logwrap{max-height:320px;overflow:auto;border-top:1px solid var(--ink);margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--ink2);position:sticky;top:0;background:var(--paper);font-family:var(--cond);font-size:14.5px}
+td.c{font-family:var(--cond);white-space:nowrap}
+.foot{padding:14px clamp(14px,2.4vw,32px) 32px;font-size:14px;color:var(--ink2);max-width:100ch}
+.foot details{margin-top:10px}
+.foot textarea{width:100%;min-height:90px;font-size:13px;border:1px solid var(--ink);padding:8px;background:var(--paper);border-radius:2px}
+.foot button.btn{margin-top:6px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<a class="skip" href="#skenario">Lewati ke pengaturan skenario</a>
+<header class="head">
+ <div>
+  <h1>Pantau Titik Nol</h1>
+  <p>Simulasi satu tahun: satelit menandai bukaan lahan baru, bukaan dipadankan dengan sumur terdaftar dan diperiksa pada citra resolusi tinggi, lalu dron berkamera termal menyapu 50 ha di lokasi yang paling mungkin ilegal.</p>
+  <nav class="nav" aria-label="Bagian halaman"><a href="#peta">Peta simulasi</a><a href="#skenario">Skenario</a><a href="#ulang">300 tahun acak</a><a href="#biaya">Biaya operasi</a><a href="#sendiri">Pakai data sendiri</a><a href="#bukti">Uji citra nyata</a></nav>
+ </div>
+ <div class="sheetno"><b>Lembar PTN-04, simulasi interaktif</b>Wilayah uji 20 × 20 km, titik nol sintetis<br>Letak alarm diambil dari citra nyata Muba</div>
+</header>
+
+<main class="main" id="peta">
+ <div class="mapcol">
+  <div class="sheet" id="sheet">
+   <div class="mapbox" id="mapbox">
+    <svg id="map" role="img" aria-label="Peta wilayah simulasi dengan sumur terdaftar, kandidat, dan sorti dron"></svg>
+    <div class="zoom">
+     <button id="zIn" aria-label="Perbesar peta"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.6"/></svg></button>
+     <button id="zOut" aria-label="Perkecil peta"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h12" stroke="currentColor" stroke-width="1.6"/></svg></button>
+     <button id="zFit" aria-label="Tampilkan seluruh wilayah"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+    </div>
+   </div>
+   <svg id="frame" aria-hidden="true"></svg>
+  </div>
+  <div class="time">
+   <div class="cap">Skala waktu 2027<br>batang: kandidat baru</div>
+   <div class="ruler" id="ruler" role="group" aria-label="Pilih bulan"></div>
+  </div>
+  <div class="legend" id="legend">
+   <h2>Keterangan</h2>
+  </div>
+  <section class="tren">
+  <h2>Temuan dari bulan ke bulan</h2>
+  <p class="lead" id="chartNote">Jumlah sorti sama untuk kedua cara.</p>
+  <svg id="chart" role="img" aria-label="Grafik temuan kumulatif triase berbasis pengecualian dan patroli acak"></svg>
+ </section>
+ </div>
+
+ <aside class="margin" aria-label="Hasil dan antrean">
+  <div class="play">
+   <div class="mo" id="now" aria-live="polite">–</div>
+   <div class="btns">
+    <button class="btn" id="bPrev" aria-label="Bulan sebelumnya"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M8 1L3 6l5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+    <button class="btn main" id="bPlay"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" id="playIco"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg><span id="playTxt">Putar</span></button>
+    <button class="btn" id="bNext" aria-label="Bulan berikutnya"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+    <select class="btn" id="spd" aria-label="Kecepatan putar"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
+   </div>
+   <div class="st" id="status" aria-live="polite"></div>
+  </div>
+
+  <section>
+   <h2>Sumur dan penyulingan ilegal yang ditemukan</h2>
+   <div class="duel" id="duel"></div>
+  </section>
+
+  <section>
+   <dl class="ledger" id="ledger"></dl>
+  </section>
+
+  <section>
+   <h2 id="qTitle">Antrean sorti</h2>
+   <div class="qlist" id="queue"></div>
+   <div class="alat"><button class="btn" id="bCsv">Unduh antrean (CSV)</button><button class="btn" id="bSeed">Acak tahun lain</button></div>
+  </section>
+
+  <section class="card" id="detail" aria-live="polite"></section>
+ </aside>
+</main>
+
+<div class="lower">
+ <section id="skenario">
+  <h2>Skenario</h2>
+  <p class="lead">Titik kecil menandai skenario dasar di karya tulis. Citra resolusi tinggi dianggap baru tersedia tiga bulan sesudah alarm. Panas satelit tidak dipakai karena pada uji citra nyata tungku tidak terbukti terlihat. Tahun contoh dipilih yang hasilnya dekat dengan rata-rata; tekan Acak tahun lain untuk melihat tahun yang lebih baik atau lebih buruk.</p>
+  <div class="ctl"><div class="t">Wilayah yang punya citra resolusi tinggi <small>terukur 36% pada citra gratis</small></div><div class="opt" id="sF" role="group" aria-label="Wilayah yang punya citra resolusi tinggi"></div></div>
+  <div class="ctl"><div class="t">Sumur baru dalam satu kelompok <small>20 sumur baru setahun</small></div><div class="opt" id="sM" role="group" aria-label="Sumur baru dalam satu kelompok"></div></div>
+  <div class="ctl"><div class="t">Penyangga titik nol, <i>b</i> <small>meter</small></div><div class="opt" id="sB" role="group" aria-label="Penyangga titik nol"></div></div>
+  <div class="ctl"><div class="t">Sorti yang disisihkan untuk audit acak</div><div class="opt" id="sAud" role="group" aria-label="Porsi audit acak"></div></div>
+  <div class="ctl"><label class="t" for="sSpm">Sorti dron per bulan: <span id="spmV"></span></label><input type="range" id="sSpm" min="2" max="20" step="1"></div>
+  <button class="link" id="bBase">Kembalikan skenario dasar</button>
+ </section>
+ <section>
+  <h2>Hasil sorti per desa</h2>
+  <p class="lead"><svg width="10" height="10" aria-hidden="true"><rect width="10" height="10" fill="var(--p1)"/></svg> target ditemukan &nbsp; <svg width="10" height="10" aria-hidden="true"><rect width="10" height="10" fill="var(--p4)"/></svg> sorti tanpa temuan</p>
+  <div class="desa" id="bars"></div>
+ </section>
+</div>
+
+<section class="blok" id="ulang">
+ <h2>Bagaimana kalau tahunnya diulang 300 kali?</h2>
+ <p class="lead">Satu tahun bisa kebetulan bagus atau buruk. Bagian ini mengulang skenario di atas pada 300 wilayah acak, lalu membandingkan keduanya dengan jumlah sorti yang sama.</p>
+ <div class="dua"><div><p class="besar" id="mcBesar">–</p><p class="lead" id="mcTeks" aria-live="polite" style="margin-bottom:10px"></p><button class="btn main" id="bMc">Hitung 300 tahun</button></div>
+ <svg id="hist" role="img" aria-label="Sebaran jumlah temuan per tahun pada triase dan patroli acak"></svg></div>
+</section>
+
+<section class="blok" id="biaya">
+ <h2>Berapa biayanya?</h2>
+ <p class="lead">Ganti angka sesuai kondisi instansi. Harga dron dan uang harian memakai acuan pemerintah; baris bertanda asumsi perlu diganti dengan penawaran setempat.</p>
+ <div class="dua"><div class="form" id="biayaForm"></div><div><p class="besar" id="bySorti">–</p><dl class="ledger" id="byLedger"></dl></div></div>
+</section>
+
+<section class="blok" id="sendiri">
+ <h2>Susun antrean dari data sendiri</h2>
+ <p class="lead">Masukkan daftar titik nol dan alarm bukaan lahan. Halaman ini memadankan keduanya dengan aturan yang sama seperti simulasi, lalu menyusun urutan sorti. Data diolah di peramban ini dan tidak dikirim ke mana pun.</p>
+ <div class="dua"><div class="isian"><label for="tReg">Titik nol <span>kolom kode, lintang, bujur</span></label><input type="file" id="fReg" accept=".csv,.txt" aria-label="Pilih berkas CSV titik nol"><textarea id="tReg" rows="8" spellcheck="false"></textarea></div>
+ <div class="isian"><label for="tAlarm">Alarm bukaan <span>kolom kode, lintang, bujur, luas_ha; baca_citra boleh diisi sumur atau kebun</span></label><input type="file" id="fAlarm" accept=".csv,.txt" aria-label="Pilih berkas CSV alarm bukaan"><textarea id="tAlarm" rows="8" spellcheck="false"></textarea></div></div>
+ <div class="alat"><button class="btn main" id="bPadan">Susun antrean</button><button class="btn" id="bPadanCsv">Unduh antrean (CSV)</button></div>
+ <p class="lead" id="padanTeks" aria-live="polite" style="margin:12px 0 8px"></p>
+ <div class="logwrap" tabindex="0" role="region" aria-label="Antrean sorti dari data sendiri"><table><thead><tr><th>Urutan</th><th>Alarm</th><th>Prioritas</th><th>Jarak ke titik nol</th><th>Titik nol terdekat</th><th>Luas</th></tr></thead><tbody id="padanT"></tbody></table></div>
+</section>
+
+<section class="blok" id="bukti">
+ <h2>Apa yang sudah diuji pada citra nyata</h2>
+ <p class="lead">Uji ini memakai citra Sentinel-1, Sentinel-2, dan VIIRS di Kabupaten Musi Banyuasin, 2024–2026. Hasil yang buruk ikut ditulis karena menentukan bentuk rancangan.</p>
+ <table class="uji"><thead><tr><th>Pertanyaan</th><th>Hasil</th><th>Putusan</th></tr></thead><tbody id="ujiT"></tbody></table>
+ <div class="dua" style="margin-top:22px"><figure style="margin:0"><figcaption class="lead" style="margin:0 0 6px"><b style="color:var(--ink)">Peluang langit cerah saat Sentinel-2 lewat</b>, rata-rata 2024–2026. Uji coba paling masuk akal pada April–September.</figcaption><svg id="langit" role="img" aria-label="Peluang langit cerah per bulan"></svg></figure>
+ <figure style="margin:0"><figcaption class="lead" style="margin:0 0 6px"><b style="color:var(--ink)">229 klaster panas yang ditemukan</b> di wilayah 110 × 41 km, posisi dibulatkan ke 1 km. Makin besar lingkaran, makin sering panas. Titik merah bukan tuduhan: dari 20 yang terkuat, 10 ternyata fasilitas, bangunan, atau timbunan batu bara.</figcaption><svg id="nyata" role="img" aria-label="Sebaran 229 klaster panas pada wilayah uji Musi Banyuasin"></svg></figure></div>
+</section>
+
+<section class="log">
+ <h2>Jejak data</h2>
+ <p class="lead" style="margin:4px 0 0;color:var(--ink2);font-size:14px">Setiap alarm dan keputusan tercatat dengan sumber citra dan versi ambang, sehingga bisa diaudit.</p>
+ <div class="logwrap" tabindex="0" role="region" aria-label="Tabel jejak data"><table><thead><tr><th>Bulan</th><th>Kode</th><th>Peristiwa</th><th>Sumber</th><th>Prioritas</th></tr></thead><tbody id="log"></tbody></table></div>
+</section>
+
+<footer class="foot">
+ <p>Titik nol, desa, dan pelanggaran pada peta simulasi ini sintetis. Yang berasal dari pengukuran adalah letak dan jumlah alarm bukaan (sudah diputar dan dicerminkan sehingga tidak menunjuk lokasi asli), peluang satu tapak memicu alarm, peluang langit cerah, dan seluruh isi bagian uji citra nyata. Halaman ini belum memakai registri resmi dan belum diuji di lapangan. Mesin simulasinya sama dengan skrip E7c pada karya tulis (Lampiran C).</p>
+ <p>Prototipe karya tulis LKTIN Polines Weekend Technology XIV 2027, tim PAPER UHUY, Institut Teknologi Bandung. Memuat data Copernicus Sentinel 2024–2026 yang telah diolah dan data NASA FIRMS. Semua perhitungan berjalan di peramban ini; tidak ada data yang dikirim.</p>
+</footer>
+
+<script>/*__D3__*/</script>
+<script id="scn" type="application/json">/*__DATA__*/</script>
+<script>
+{
+const L = 20000, BUL = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const BULP = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const PRI = {1:'var(--p1)',2:'var(--p2)',3:'var(--p3)',4:'var(--p4)'};
+const PRN = {1:'P1',2:'P2',3:'P3',4:'Rendah'};
+const PRL = {1:'P1, klaster panas satelit',2:'P2, bukaan dekat lapangan lama',3:'P3, bukaan jauh',4:'Rendah, di dalam penyangga'};
+const BASE = {m:5, f:.36, b:200, aud:0.15, spm:5, seed:20270276};
+const UKUR = /*__UKUR__*/;
+let W = JSON.parse(document.getElementById('scn').textContent);
+let P = {...BASE};
+try { const s = JSON.parse(localStorage.getItem('ptn-scn5') || 'null'); if (s) P = {...P, ...s}; } catch (e) {}
+let R = null, month = 9, sel = null, playing = false, view = [0,0,L,L];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (v, d = 0) => Number(v).toLocaleString('id-ID', {minimumFractionDigits:d, maximumFractionDigits:d}).replace('-', '−');
+const FY = (y) => L - y;
+function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const hashDay = (id) => 1 + ([...id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 27);
+
+// simbol yang sama di peta, antrean, dan keterangan
+function glyph(prio, kanal, size = 16){
+  const c = PRI[prio], s = size, h = s / 2;
+  if (kanal === 'termal') return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><path d="M${h} 1.5L${s - 1.5} ${s - 2}H1.5Z" fill="${c}" stroke="var(--ink)" stroke-width="1"/></svg>`;
+  if (prio === 2) return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><rect x="2.5" y="2.5" width="${s - 5}" height="${s - 5}" fill="${c}" stroke="var(--ink)" stroke-width="1"/></svg>`;
+  if (prio === 3) return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><rect x="3" y="3" width="${s - 6}" height="${s - 6}" fill="var(--paper)" stroke="${c}" stroke-width="2.4"/></svg>`;
+  return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><circle cx="${h}" cy="${h}" r="${h - 4}" fill="${c}"/></svg>`;
+}
+
+/*__MESIN__*/
+function run(P){ const R = tahun(rng(P.seed), P, {clusters:W.clusters, wells:W.wells}, true); R.C.forEach((c) => { c.desa = desaDekat(c.x, c.y); }); R.byId = Object.fromEntries(R.C.map((c) => [c.id, c])); return R; }
+function desaDekat(x, y){ let b = '', d = 1e18; for (const v of W.desa){ const q = (v.x - x) ** 2 + (v.y - y) ** 2; if (q < d){ d = q; b = v.n; } } return b; }
+// ---------- peta ----------
+const svg = d3.select('#map');
+const gRoot = svg.append('g');
+const lay = {};
+['land','grid','desa','zone','buf','water','road','well','rand','cand','temu','fly','label','ui'].forEach((n) => lay[n] = gRoot.append('g').attr('class', n));
+function drawStatic(){
+  Object.values(lay).forEach((g) => g.selectAll('*').remove());
+  const defs = svg.select('defs').empty() ? svg.insert('defs', ':first-child') : svg.select('defs');
+  defs.html(`<pattern id="sawit" width="300" height="260" patternUnits="userSpaceOnUse"><circle cx="75" cy="65" r="34" fill="var(--land-dot)"/><circle cx="225" cy="195" r="34" fill="var(--land-dot)"/></pattern>
+   <pattern id="arsir" width="90" height="90" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="90" height="90" fill="var(--paper)" fill-opacity=".55"/><line x1="0" y1="0" x2="0" y2="90" stroke="var(--ink)" stroke-width="16" stroke-opacity=".55"/></pattern>`);
+  lay.land.append('rect').attr('width', L).attr('height', L).attr('fill', 'var(--land)');
+  lay.land.append('rect').attr('width', L).attr('height', L).attr('fill', 'url(#sawit)');
+  for (let v = 2000; v < L; v += 2000){
+    lay.grid.append('path').attr('d', `M${v} 0V${L}M0 ${v}H${L}`).attr('stroke', 'var(--ink)').attr('stroke-opacity', .13).attr('stroke-width', 1).attr('vector-effect', 'non-scaling-stroke');
+  }
+  const vor = d3.Delaunay.from(W.desa, (d) => d.x, (d) => FY(d.y)).voronoi([0, 0, L, L]);
+  lay.desa.append('path').attr('d', vor.render()).attr('fill', 'none').attr('stroke', 'var(--ink)').attr('stroke-opacity', .55).attr('stroke-width', 1.1).attr('stroke-dasharray', '9 3 2 3').attr('vector-effect', 'non-scaling-stroke');
+  lay.label.selectAll('text.desa').data(W.desa).join('text').attr('class', 'desa').attr('x', (d) => d.x).attr('y', (d) => FY(d.y)).attr('text-anchor', 'middle').attr('font-size', 290).attr('font-weight', 500).attr('letter-spacing', 60).attr('fill', 'var(--ink2)').attr('paint-order', 'stroke').attr('stroke', 'var(--land)').attr('stroke-width', 60).text((d) => d.n);
+  lay.zone.selectAll('circle').data(W.clusters).join('circle').attr('cx', (d) => d[0]).attr('cy', (d) => FY(d[1])).attr('r', 2000).attr('fill', 'none').attr('stroke', 'var(--p3)').attr('stroke-opacity', .6).attr('stroke-dasharray', '6 5').attr('vector-effect', 'non-scaling-stroke');
+  const line = d3.line().x((p) => p[0]).y((p) => FY(p[1])).curve(d3.curveCatmullRom);
+  const rd = line(W.river);
+  lay.water.append('path').attr('d', rd).attr('fill', 'none').attr('stroke', 'var(--hydro)').attr('stroke-width', 200).attr('stroke-linecap', 'round');
+  lay.water.append('path').attr('id', 'riverPath').attr('d', rd).attr('fill', 'none').attr('stroke', 'var(--hydro-l)').attr('stroke-width', 120).attr('stroke-linecap', 'round');
+  lay.label.append('text').attr('font-family', 'var(--serif)').attr('font-style', 'italic').attr('font-size', 340).attr('letter-spacing', 50).attr('fill', 'var(--hydro)').attr('dy', -190)
+    .append('textPath').attr('href', '#riverPath').attr('startOffset', '22%').text('Sungai');
+  W.roads.forEach((r0, i) => {
+    const d = d3.line().x((p) => p[0]).y((p) => FY(p[1]))(r0);
+    if (i === 0){
+      lay.road.append('path').attr('d', d).attr('fill', 'none').attr('stroke', 'var(--road)').attr('stroke-width', 5).attr('vector-effect', 'non-scaling-stroke');
+      lay.road.append('path').attr('d', d).attr('fill', 'none').attr('stroke', 'var(--road-l)').attr('stroke-width', 2.6).attr('vector-effect', 'non-scaling-stroke');
+    } else lay.road.append('path').attr('d', d).attr('fill', 'none').attr('stroke', 'var(--road)').attr('stroke-width', 1.5).attr('vector-effect', 'non-scaling-stroke');
+  });
+  lay.well.selectAll('circle').data(W.wells).join('circle').attr('cx', (d) => d[0]).attr('cy', (d) => FY(d[1])).attr('r', 30).attr('fill', 'var(--ink)');
+  const [bx, by] = W.base;
+  const bg = lay.ui.append('g').attr('class', 'base').attr('transform', `translate(${bx},${FY(by)})`);
+  bg.append('circle').attr('r', 250).attr('fill', 'var(--paper)').attr('stroke', 'var(--ink)').attr('stroke-width', 2).attr('vector-effect', 'non-scaling-stroke');
+  bg.append('text').attr('y', 105).attr('text-anchor', 'middle').attr('font-size', 300).attr('font-weight', 700).attr('fill', 'var(--ink)').text('H');
+  bg.append('text').attr('x', 330).attr('y', 100).attr('font-size', 280).attr('font-weight', 600).attr('fill', 'var(--ink)').attr('paint-order', 'stroke').attr('stroke', 'var(--land)').attr('stroke-width', 60).text('Posko dron');
+  drawBuf();
+}
+function drawBuf(){
+  lay.buf.selectAll('*').remove();
+  lay.buf.selectAll('circle').data(W.wells).join('circle').attr('cx', (d) => d[0]).attr('cy', (d) => FY(d[1])).attr('r', P.b).attr('fill', 'url(#arsir)');
+}
+function marker(sel){
+  sel.each(function(c){
+    const g = d3.select(this); g.selectAll('*').remove();
+    const s = 150, col = PRI[c.prio];
+    const done = c.visit !== null && c.visit <= month, bc = bacaan(c, month);
+    if (bc === 1 || (!done && c.tutup <= month)){ g.append('circle').attr('r', 90).attr('fill', 'var(--p4)'); if (c.id === sel_) g.append('circle').attr('r', s * 1.6).attr('fill', 'none').attr('stroke', 'var(--ink)').attr('stroke-width', 2).attr('vector-effect', 'non-scaling-stroke'); return; }
+    if (bc < 0) g.append('circle').attr('r', s * 1.9).attr('fill', 'none').attr('stroke', 'var(--p1)').attr('stroke-width', 2.6).attr('vector-effect', 'non-scaling-stroke');
+    if (c.id === sel_) g.append('circle').attr('r', s * 2.3).attr('fill', 'none').attr('stroke', 'var(--ink)').attr('stroke-width', 2).attr('vector-effect', 'non-scaling-stroke');
+    let el;
+    if (c.kanal === 'termal') el = g.append('path').attr('d', `M0 ${-s * 1.3}L${s * 1.15} ${s * .8}H${-s * 1.15}Z`);
+    else if (c.prio === 4) el = g.append('circle').attr('r', s * .75);
+    else el = g.append('rect').attr('x', -s).attr('y', -s).attr('width', 2 * s).attr('height', 2 * s);
+    const hollow = c.prio === 3 || done;
+    el.attr('fill', hollow ? 'var(--paper)' : col).attr('stroke', hollow ? col : 'var(--ink)').attr('stroke-width', hollow ? 2.4 : 1).attr('vector-effect', 'non-scaling-stroke');
+    if (done && c.res !== 'ilegal') g.append('path').attr('d', `M${-s * .6} ${s * .6}L${s * .6} ${-s * .6}`).attr('stroke', col).attr('stroke-width', 2.2).attr('vector-effect', 'non-scaling-stroke');
+  });
+}
+let sel_ = null;
+function drawDynamic(pulse){
+  const vis = R.C.filter((c) => c.m <= month);
+  const g = lay.cand.selectAll('g.c').data(vis, (c) => c.id);
+  g.exit().remove();
+  const ge = g.enter().append('g').attr('class', 'c').style('cursor', 'pointer').on('click', (ev, c) => { select(c.id); });
+  ge.append('title');
+  const all = ge.merge(g).attr('transform', (c) => `translate(${c.x},${FY(c.y)})`);
+  sel_ = sel; marker(all);
+  all.select('title').text((c) => `${c.id}, ${PRL[c.prio]}, ${c.desa}`);
+  const tm = lay.temu.selectAll('g').data(R.T.filter((t) => t.temu !== null && t.temu <= month && !t._tunda), (t) => t.i).join((e) => { const g = e.append('g').style('pointer-events', 'none'); g.append('path').attr('fill', 'var(--ink)').attr('stroke', 'var(--paper)').attr('stroke-width', 1.6).attr('vector-effect', 'non-scaling-stroke'); g.append('path').attr('class', 'ck').attr('fill', 'none').attr('stroke', 'var(--paper)').attr('stroke-width', 2.4).attr('vector-effect', 'non-scaling-stroke'); return g; }).attr('transform', (t) => `translate(${t.x},${FY(t.y)})`);
+  tm.select('path').attr('d', (t) => t.jenis === 'sumur' ? 'M-230 -230H230V230H-230Z' : 'M0 -310L290 210H-290Z');
+  tm.select('.ck').attr('d', (t) => t.jenis === 'sumur' ? 'M-125 5L-35 95L130 -105' : 'M-105 45L-30 125L110 -45');
+  all.sort((a, b) => (a.id === sel) - (b.id === sel));
+  if (pulse) all.filter((c) => c.m === month).append('circle').attr('r', 260).attr('fill', 'none').attr('stroke', 'var(--p1)').attr('stroke-width', 1.6).attr('vector-effect', 'non-scaling-stroke').transition().duration(1400 / spd()).attr('r', 1200).attr('opacity', 0).remove();
+  lay.rand.selectAll('*').remove();
+  if ($('lyRand') && $('lyRand').checked){
+    const used = R.M[month - 1] ? R.M[month - 1].used : 0;
+    lay.rand.selectAll('circle').data(R.patrol.slice(0, used)).join('circle').attr('cx', (d) => d[0]).attr('cy', (d) => FY(d[1])).attr('r', 399).attr('fill', 'none').attr('stroke', 'var(--ink2)').attr('stroke-width', 1.2).attr('stroke-dasharray', '3 3').attr('vector-effect', 'non-scaling-stroke');
+  }
+  lay.fly.selectAll('*').remove();
+  R.sorties.filter((s) => s.m === month).forEach((s) => lay.fly.append('circle').attr('cx', s.x).attr('cy', FY(s.y)).attr('r', JR).attr('fill', 'var(--ink)').attr('fill-opacity', .07).attr('stroke', 'var(--ink)').attr('stroke-width', 1).attr('vector-effect', 'non-scaling-stroke'));
+  R.sorties.filter((s) => s.m === month).forEach((s) => lay.fly.append('line').attr('x1', W.base[0]).attr('y1', FY(W.base[1])).attr('x2', s.x).attr('y2', FY(s.y)).attr('stroke', 'var(--ink)').attr('stroke-width', 1.2).attr('stroke-dasharray', '2 4').attr('opacity', .8).attr('vector-effect', 'non-scaling-stroke'));
+}
+function setView(v){ view = v; svg.attr('viewBox', v.join(' ')); drawFrame(); drawScale(); }
+function fit(){ const el = $('map'); const w = el.clientWidth || 800, h = el.clientHeight || 600; const pad = 250; const s = Math.max((L + 2 * pad) / w, (L + 2 * pad) / h); setView([L / 2 - w * s / 2, L / 2 - h * s / 2, w * s, h * s]); }
+function zoom(f, cx, cy){ const [x, y, w, h] = view; cx = cx ?? x + w / 2; cy = cy ?? y + h / 2; setView([cx - (cx - x) * f, cy - (cy - y) * f, w * f, h * f]); }
+
+// bingkai koordinat: garis tepi peta dan tanda km yang ikut bergeser
+function drawFrame(){
+  const fr = d3.select('#frame'); fr.selectAll('*').remove();
+  const sb = $('sheet').getBoundingClientRect(), mb = $('mapbox').getBoundingClientRect();
+  if (!mb.width) return;
+  const ox = mb.left - sb.left, oy = mb.top - sb.top, w = mb.width, h = mb.height;
+  fr.append('rect').attr('x', ox - 7).attr('y', oy - 7).attr('width', w + 14).attr('height', h + 14).attr('fill', 'none').attr('stroke', 'var(--ink)').attr('stroke-width', .8);
+  fr.append('rect').attr('x', ox).attr('y', oy).attr('width', w).attr('height', h).attr('fill', 'none').attr('stroke', 'var(--ink)').attr('stroke-width', 1.6);
+  const [vx, vy, vw] = view, s = w / vw;
+  const step = [200, 500, 1000, 2000, 5000].find((t) => t * s >= 34) || 5000;
+  const lab = (v) => fmt((v || 0) / 1000, step < 1000 ? 1 : 0);
+  for (let e = Math.ceil(vx / step) * step; e <= vx + vw; e += step){
+    const px = ox + (e - vx) * s; if (px < ox + 1 || px > ox + w - 1) continue;
+    fr.append('path').attr('d', `M${px} ${oy - 7}V${oy}M${px} ${oy + h}V${oy + h + 7}`).attr('stroke', 'var(--ink)').attr('stroke-width', 1);
+    fr.append('text').attr('x', px).attr('y', oy - 11).attr('text-anchor', 'middle').text(lab(e));
+  }
+  const nTop = L - vy, nBot = L - vy - h / s;
+  for (let n = Math.ceil(nBot / step) * step; n <= nTop; n += step){
+    const py = oy + (L - n - vy) * s; if (py < oy + 1 || py > oy + h - 1) continue;
+    fr.append('path').attr('d', `M${ox - 7} ${py}H${ox}M${ox + w} ${py}H${ox + w + 7}`).attr('stroke', 'var(--ink)').attr('stroke-width', 1);
+    fr.append('text').attr('x', ox - 11).attr('y', py + 4).attr('text-anchor', 'end').text(lab(n));
+  }
+  fr.append('text').attr('x', ox + w + 10).attr('y', oy - 11).attr('text-anchor', innerWidth < 560 ? 'end' : 'start').text('km T');
+  fr.append('text').attr('x', ox - 11).attr('y', oy + h + 20).attr('text-anchor', 'end').text('km U');
+}
+function drawScale(){
+  lay.ui.selectAll('.scale').remove();
+  const [x, y, w, h] = view, u = w / ($('map').clientWidth || 800);
+  const km = w > 12000 ? 4000 : w > 5000 ? 2000 : w > 2200 ? 1000 : 400;
+  const g = lay.ui.append('g').attr('class', 'scale').attr('transform', `translate(${x + 16 * u},${y + h - 18 * u})`);
+  g.append('rect').attr('x', -8 * u).attr('y', -40 * u).attr('width', km + 62 * u).attr('height', 52 * u).attr('fill', 'var(--paper)').attr('stroke', 'var(--ink)').attr('stroke-width', .8).attr('vector-effect', 'non-scaling-stroke');
+  [0, 1, 2, 3].forEach((i) => g.append('rect').attr('x', i * km / 4).attr('y', -8 * u).attr('width', km / 4).attr('height', 6 * u).attr('fill', i % 2 ? 'var(--paper)' : 'var(--ink)').attr('stroke', 'var(--ink)').attr('stroke-width', 1).attr('vector-effect', 'non-scaling-stroke'));
+  [[0, '0'], [km / 2, fmt(km / 2000, km < 2000 ? 1 : 0)], [km, fmt(km / 1000, km < 1000 ? 1 : 0) + ' km']].forEach(([px, t], i) => g.append('text').attr('x', px).attr('y', -14 * u).attr('text-anchor', i === 2 ? 'start' : 'middle').attr('dx', i === 2 ? -4 * u : 0).attr('font-size', 12 * u).attr('fill', 'var(--ink)').text(t));
+  const n = g.append('g').attr('transform', `translate(${km + 36 * u},${-14 * u})`);
+  n.append('path').attr('d', `M0 ${-20 * u}L${7 * u} ${4 * u}L0 ${-1 * u}Z`).attr('fill', 'var(--ink)');
+  n.append('path').attr('d', `M0 ${-20 * u}L${-7 * u} ${4 * u}L0 ${-1 * u}Z`).attr('fill', 'var(--paper)').attr('stroke', 'var(--ink)').attr('stroke-width', 1).attr('vector-effect', 'non-scaling-stroke');
+  n.append('text').attr('y', 18 * u).attr('text-anchor', 'middle').attr('font-size', 12 * u).attr('font-weight', 700).attr('fill', 'var(--ink)').text('U');
+}
+{ let drag = null; const el = $('map');
+  el.addEventListener('pointerdown', (e) => { if (e.target.closest('g.c')) return; drag = {x:e.clientX, y:e.clientY, v:[...view]}; el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing'; });
+  el.addEventListener('pointermove', (e) => { if (!drag) return; const u = view[2] / el.clientWidth; setView([drag.v[0] - (e.clientX - drag.x) * u, drag.v[1] - (e.clientY - drag.y) * u, view[2], view[3]]); });
+  const end = () => { if (drag) { drag = null; el.style.cursor = 'grab'; } };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('wheel', (e) => { e.preventDefault(); const r = el.getBoundingClientRect(), u = view[2] / r.width; zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, view[0] + (e.clientX - r.left) * u, view[1] + (e.clientY - r.top) * u); }, {passive:false});
+}
+
+// ---------- keterangan ----------
+function legend(){
+  const sw = (inner) => `<svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true">${inner}</svg>`;
+  const items = [
+    ['lyWell', true, sw('<circle cx="6" cy="9" r="2" fill="var(--ink)"/><circle cx="12" cy="6" r="2" fill="var(--ink)"/><circle cx="16" cy="12" r="2" fill="var(--ink)"/>'), 'Titik nol: sumur terdaftar (sintetis)'],
+    ['lyBuf', true, sw('<defs><pattern id="lgh" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--paper)"/><line x1="0" y1="0" x2="0" y2="4" stroke="var(--ink)" stroke-width="1.4" stroke-opacity=".6"/></pattern></defs><rect x="1" y="2" width="20" height="14" fill="url(#lgh)" stroke="var(--ink)" stroke-width=".6"/>'), 'Penyangga <i>b</i> di sekitar titik nol'],
+    ['lyZone', false, sw('<path d="M1 15A14 14 0 0 1 21 3" fill="none" stroke="var(--p3)" stroke-width="1.4" stroke-dasharray="3 2"/>'), 'Batas 2 km dari titik nol'],
+    ['lyDesa', true, sw('<path d="M1 9h20" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="6 2 1.5 2" stroke-opacity=".7"/>'), 'Batas desa'],
+    ['lyRand', false, sw('<circle cx="11" cy="9" r="7" fill="none" stroke="var(--ink2)" stroke-width="1.2" stroke-dasharray="2 2"/>'), 'Jangkauan patroli acak (pembanding)'],
+    [null, null, glyph(2, 'lahan', 18), 'P2: bukaan baru di luar penyangga, dalam 2 km'],
+    [null, null, glyph(3, 'lahan', 18), 'P3: bukaan baru lebih dari 2 km'],
+    [null, null, glyph(4, 'lahan', 18), 'Rendah: bukaan di dalam penyangga'],
+    [null, null, sw('<circle cx="11" cy="9" r="2.6" fill="var(--p4)"/>'), 'Dicoret: kebun, jalan, atau tambang pada citra resolusi tinggi'],
+    [null, null, sw('<circle cx="11" cy="9" r="8" fill="none" stroke="var(--p1)" stroke-width="2.4"/><rect x="7" y="5" width="8" height="8" fill="var(--p2)" stroke="var(--ink)"/>'), 'Tampak tapak sumur pada citra resolusi tinggi'],
+    [null, null, sw('<rect x="3" y="1" width="16" height="16" fill="var(--ink)"/><path d="M6.5 9l3 3 6-6.5" fill="none" stroke="var(--paper)" stroke-width="1.8"/>'), 'Ditemukan dron: sumur baru tanpa izin'],
+    [null, null, sw('<path d="M11 0L20.5 17H1.5Z" fill="var(--ink)"/><path d="M7.5 12l2.5 2.5 4.5-5" fill="none" stroke="var(--paper)" stroke-width="1.8"/>'), 'Ditemukan dron: tungku penyulingan'],
+    [null, null, sw('<rect x="4" y="2" width="14" height="14" fill="var(--paper)" stroke="var(--p2)" stroke-width="2"/><path d="M6 14L16 4" stroke="var(--p2)" stroke-width="2"/>'), 'Sudah disapu dron, tidak ada pelanggaran'],
+    [null, null, sw('<circle cx="11" cy="9" r="8" fill="var(--ink)" fill-opacity=".08" stroke="var(--ink)" stroke-width="1"/><circle cx="11" cy="9" r="1.6" fill="var(--ink)"/>'), 'Sapuan 50 ha bulan ini dari posko (H)'],
+  ];
+  $('legend').innerHTML = '<h2>Keterangan</h2>' + items.map(([id, on, s, t]) => id
+    ? `<div class="lg"><label><input type="checkbox" id="${id}"${on ? ' checked' : ''}>${s}<span>${t}</span></label></div>`
+    : `<div class="lg">${s}<span>${t}</span></div>`).join('');
+  [['lyWell', 'well'], ['lyBuf', 'buf'], ['lyZone', 'zone'], ['lyDesa', 'desa']].forEach(([i, k]) => { const f = () => lay[k].attr('display', $(i).checked ? null : 'none'); $(i).addEventListener('change', f); f(); });
+  $('lyRand').addEventListener('change', () => drawDynamic(false));
+}
+
+// ---------- kolom tepi ----------
+function margin(){
+  const m = R.M[month - 1] || {found:0, rfound:0, tot:0, used:0};
+  const n = Math.max(1, m.tot), ss = R.sorties.filter((s) => s.m <= month), vis = R.C.filter((c) => c.m <= month);
+  $('duel').innerHTML = `
+   <div class="row"><div class="lab"><b>Triase berbasis pengecualian</b>, dron dikirim menurut antrean</div><div class="track" style="--n:${n}"><div class="fill" style="width:calc(${m.found / n * 100}% + 1px)"></div></div><div class="num">${m.found}</div></div>
+   <div class="row rnd"><div class="lab"><b>Patroli acak</b> dengan jumlah dan luas sapuan yang sama</div><div class="track" style="--n:${n}"><div class="fill" style="width:calc(${m.rfound / n * 100}% + 1px)"></div></div><div class="num">${m.rfound}</div></div>
+   <p class="note">Dari ${m.tot} pelanggaran yang sudah ada sampai ${BULP[Math.max(0, month - 1)]}. Satu kotak pada lajur = satu pelanggaran.</p>`;
+  const y1 = m.used ? m.found / m.used : 0, y2 = m.used ? m.rfound / m.used : 0, isi = ss.filter((s) => s.n).length;
+  $('ledger').innerHTML = [
+    ['Temuan per sorti', `patroli acak ${fmt(y2, 2)}`, fmt(y1, 2)],
+    ['Sorti terbang', `dari ${12 * P.spm} setahun, ${Math.round(P.aud * 100)}% untuk audit acak`, m.used],
+    ['Sorti yang membawa temuan', `${isi} dari ${m.used}`, `${m.used ? fmt(100 * isi / m.used) : 0}%`],
+    ['Alarm dicoret tanpa terbang', 'terlihat sebagai kebun, jalan, atau tambang', vis.filter((c) => bacaan(c, month) === 1).length],
+    ['Alarm menunggu', 'belum disapu dan belum dicoret', antre().length],
+    ['Sorti ke tapak terdaftar', 'baru terjadi bila antrean lain habis', ss.filter((s) => { const c = R.byId[s.id]; return c && c.prio === 4; }).length],
+  ].map(([a, b, c]) => `<dt>${a}<small>${b}</small></dt><dd>${c}</dd>`).join('');
+}
+const antre = () => urutkan(R.C, month);
+function queue(){
+  const nm = Math.min(12, month + 1);
+  $('qTitle').textContent = month >= 12 ? 'Antrean tersisa di akhir tahun' : `Antrean sorti ${BULP[nm - 1]}`;
+  const q = antre();
+  $('queue').innerHTML = q.slice(0, 40).map((c, i) => `<button class="q${c.id === sel ? ' sel' : ''}" data-id="${esc(c.id)}"><span class="n">${c.prio < 4 ? i + 1 : ''}</span>${glyph(c.prio, c.kanal)}<span class="id">${esc(c.id)}<small>${esc(c.desa)}</small></span><span class="d">${bacaan(c, month) < 0 ? 'tampak sumur' : fmt(c.dmin) + ' m'}</span></button>`).join('') || '<div class="empty">Belum ada kandidat. Putar simulasi untuk memulai.</div>';
+}
+$('queue').addEventListener('click', (e) => { const b = e.target.closest('button[data-id]'); if (b) select(b.dataset.id, true); });
+function rule(c){
+  const dm = `<i>d</i><sub>min</sub>`;
+  if (c.prio === 1) return 'Klaster panas di luar masker fasilitas. Penyulingan rakyat belum diatur, jadi tidak ada registri yang membenarkannya.';
+  if (c.prio === 4) return `Di dalam penyangga: ${dm} = ${fmt(c.dmin)} m, tidak lebih dari <i>b</i> = ${P.b} m. Baru disapu bila antrean lain habis, dan diawasi lewat audit acak.`;
+  if (c.prio === 2) return `Di luar penyangga tetapi dekat lapangan lama: ${dm} = ${fmt(c.dmin)} m, antara ${P.b} m dan 2 km.`;
+  return `Jauh dari titik nol: ${dm} = ${fmt(c.dmin)} m, lebih dari 2 km.`;
+}
+function detail(){
+  const c = sel && R.byId[sel];
+  if (!c || c.m > month){ $('detail').innerHTML = '<h3>Kandidat terpilih</h3><p class="sub" style="margin:6px 0 0">Pilih simbol di peta atau baris antrean untuk melihat sinyal satelit, alasan prioritas, dan hasil sapuan dron.</p>'; return; }
+  const done = c.visit !== null && c.visit <= month;
+  const sig = c.kanal === 'termal' ? '<dt>Sinyal</dt><dd>Panas pada sedikitnya 2 tanggal cerah</dd>'
+    : `<dt>Sinyal lahan</dt><dd>ΔVH ${fmt(c.dVH, 1)} dB, ΔNDVI ${fmt(c.dNDVI, 2)}</dd><dt>Luas bukaan</dt><dd>${fmt(c.area_ha, 2)} ha</dd>`;
+  const jn = {sumur:'sumur baru', suling:'tungku penyulingan'};
+  const bc = bacaan(c, month), v = !done ? `<div class="verdict${bc < 0 ? ' ok' : ''}">${bc === 1 ? 'Dicoret dari antrean, tidak perlu sorti.' : c.tutup <= month ? `Sudah tersapu oleh sorti lain pada ${BULP[c.tutup - 1]}.` : bc < 0 ? 'Naik ke urutan teratas, menunggu sorti dron.' : 'Menunggu sorti dron.'}</div>`
+    : c.hit.length ? `<div class="verdict ok">Sapuan ${BULP[c.visit - 1]} menemukan ${c.hit.map((t) => `${jn[t.jenis]} pada ${fmt(Math.hypot(t.x - c.x, t.y - c.y))} m`).join(', ')}. Dilaporkan ke pemda.</div>`
+    : c.res === 'legal' ? `<div class="verdict">Aktivitas di tapak terdaftar, tidak ditindak.</div>`
+    : `<div class="verdict">Tidak ada pelanggaran dalam sapuan 50 ha pada ${BULP[c.visit - 1]}. Hasilnya disimpan sebagai label untuk menyetel ambang.</div>`;
+  $('detail').innerHTML = `<h3>${esc(c.id)} <span>${glyph(c.prio, c.kanal)}${PRL[c.prio]}</span></h3>
+   <div class="sub">${c.kanal === 'termal' ? 'Kanal termal, Sentinel-2 L1C' : 'Kanal lahan, Sentinel-1 GRD dan Sentinel-2 L2A'}</div>
+   <dl><dt>Desa</dt><dd>${esc(c.desa)}</dd><dt>Koordinat</dt><dd>${fmt(c.x / 1000, 2)} km T, ${fmt(c.y / 1000, 2)} km U</dd>
+   <dt>Terdeteksi</dt><dd>${hashDay(c.id)} ${BULP[c.m - 1]} 2027, ambang v0.4</dd>${sig}
+   <dt>Prioritas</dt><dd>${rule(c)}</dd><dt>Citra resolusi tinggi</dt><dd>${month < c.mb ? 'Belum tersedia' : bc === 1 ? 'Terlihat kebun, jalan, atau tambang' : bc < 0 ? 'Tampak tapak sumur yang tidak ada di registri' : 'Tidak ada citra yang cukup baru'}</dd></dl>${v}`;
+}
+function select(id, pan){ sel = id; const c = R.byId[id]; if (pan && c){ const [, , w, h] = view; setView([c.x - w / 2, FY(c.y) - h / 2, w, h]); } drawDynamic(false); queue(); detail(); }
+
+// ---------- grafik dan laporan ----------
+function chart(){
+  const el = $('chart'), w = el.clientWidth || 500, h = el.clientHeight || 240, ml = 30, mr = 104, mt = 14, mb = 26;
+  const s = d3.select(el); s.selectAll('*').remove(); s.attr('viewBox', `0 0 ${w} ${h}`);
+  const M = R.M, ymax = Math.max(4, d3.max(M, (d) => d.tot));
+  const x = d3.scaleLinear([1, 12], [ml, w - mr]), y = d3.scaleLinear([0, ymax], [h - mb, mt]).nice();
+  y.ticks(4).forEach((t) => { s.append('line').attr('x1', ml).attr('x2', w - mr).attr('y1', y(t)).attr('y2', y(t)).attr('stroke', 'var(--rule)'); s.append('text').attr('x', ml - 8).attr('y', y(t) + 4).attr('text-anchor', 'end').attr('font-size', 13).attr('fill', 'var(--ink2)').text(t); });
+  s.append('line').attr('x1', ml).attr('x2', w - mr).attr('y1', h - mb).attr('y2', h - mb).attr('stroke', 'var(--ink)');
+  BUL.forEach((b, i) => { const m = i + 1; s.append('line').attr('x1', x(m)).attr('x2', x(m)).attr('y1', h - mb).attr('y2', h - mb + 4).attr('stroke', 'var(--ink)'); if (m % 3 === 1 || m === 12) s.append('text').attr('x', x(m)).attr('y', h - 6).attr('text-anchor', 'middle').attr('font-size', 13).attr('fill', 'var(--ink2)').text(b); });
+  s.append('rect').attr('x', x(month) - 1).attr('y', mt).attr('width', 2).attr('height', h - mb - mt).attr('fill', 'var(--p1)').attr('opacity', .8);
+  const ln = (k) => d3.line().x((d) => x(d.m)).y((d) => y(d[k]));
+  const ser = [['tot', 'Seluruhnya', 'var(--ink2)', '2 3', 1.4], ['found', 'Triase', 'var(--ink)', null, 3], ['rfound', 'Patroli acak', 'var(--p4)', null, 2.2]];
+  const last = M[11]; const ys = {};
+  ser.forEach(([k]) => ys[k] = y(last[k]) + 4);
+  if (Math.abs(ys.found - ys.tot) < 15) ys.tot = ys.found - 15;
+  ser.forEach(([k, lab, col, da, sw]) => {
+    s.append('path').attr('d', ln(k)(M)).attr('fill', 'none').attr('stroke', col).attr('stroke-width', sw).attr('stroke-dasharray', da);
+    s.append('text').attr('x', x(12) + 8).attr('y', ys[k]).attr('font-size', 14).attr('font-weight', k === 'found' ? 700 : 500).attr('fill', col === 'var(--p4)' ? 'var(--ink2)' : col).text(`${lab} ${last[k]}`);
+  });
+  const m = M[month - 1];
+  $('chartNote').textContent = m ? `Kedua cara memakai ${12 * P.spm} sorti setahun. Sampai ${BULP[month - 1]}, triase menemukan ${m.found} pelanggaran, patroli acak ${m.rfound}.` : '';
+}
+function bars(){
+  const rows = W.desa.map((d) => { const v = R.sorties.filter((s) => s.m <= month && desaDekat(s.x, s.y) === d.n); return {n:d.n, a:d3.sum(v, (s) => s.n), b:v.filter((s) => !s.n).length}; })
+    .filter((r) => r.a + r.b).sort((p, q) => q.a - p.a || q.b - p.b);
+  const mx = Math.max(1, ...rows.map((r) => r.a + r.b));
+  $('bars').innerHTML = rows.map((r) => `<div class="r"><span>${esc(r.n)}</span><span class="bb"><i style="width:${r.a / mx * 100}%;background:var(--p1)"></i><i style="width:${r.b / mx * 100}%;background:var(--p4)"></i></span><span>${r.a} : ${r.b}</span></div>`).join('') || '<div class="empty">Belum ada sorti dron.</div>';
+}
+function jejak(){
+  const out = []; R.C.forEach((c) => out.push([c.m, c.id, c.kanal === 'termal' ? 'Masuk Tier 1, kanal panas' : `Masuk Tier 1, kanal lahan (ΔVH ${fmt(c.dVH, 1)} dB, ΔNDVI ${fmt(c.dNDVI, 2)}, ${fmt(c.area_ha, 2)} ha)`, `Sentinel, citra ${hashDay(c.id)} ${BUL[Math.min(12, c.m) - 1]}, ambang v0.4`, PRN[c.prio], 0]));
+  R.C.forEach((c) => { if (c.baca && c.mb <= Math.min(12, c.tutup)) out.push([c.mb, c.id, c.baca > 0 ? 'Dicoret: kebun, jalan, atau tambang' : 'Tampak tapak sumur di luar registri, naik ke urutan teratas', 'Citra resolusi tinggi', PRN[c.prio], .5]); });
+  R.sorties.forEach((s) => out.push([s.m, s.id, s.n ? `Sapuan dron menemukan ${s.n} pelanggaran, dilaporkan ke pemda` : 'Sapuan dron: tidak ada pelanggaran', s.audit ? 'Sorti audit acak' : 'Sorti verifikasi', s.audit ? 'Audit' : PRN[R.byId[s.id].prio], 1]));
+  return out.filter((l) => l[0] <= month).sort((a, b) => b[0] - a[0] || b[5] - a[5]);
+}
+function logv(){ $('log').innerHTML = jejak().slice(0, 80).map((l) => `<tr><td class="c">${BUL[l[0] - 1]} 2027</td><td class="c">${esc(l[1])}</td><td>${esc(l[2])}</td><td>${esc(l[3])}</td><td class="c">${l[4]}</td></tr>`).join(''); }
+function unduh(nama, baris){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + baris.map((b) => b.map((v) => /[",;\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(';')).join('\n')], {type:'text/csv'})); a.download = nama; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+$('bCsv').addEventListener('click', () => { const q = antre(); if (!q.length){ status('Antrean masih kosong. Pilih bulan lain dulu.'); return; }
+  unduh(`antrean_sorti_${BUL[Math.min(11, month)]}_2027_sintetis.csv`, [['urutan', 'kode', 'prioritas', 'desa', 'x_m', 'y_m', 'jarak_titik_nol_m', 'luas_ha', 'baca_citra', 'radius_sapuan_m', 'catatan'], ...q.map((c, i) => [i + 1, c.id, PRN[c.prio], c.desa, Math.round(c.x), Math.round(c.y), Math.round(c.dmin), c.area_ha ? c.area_ha.toFixed(2) : '', bacaan(c, month) < 0 ? 'tampak sumur' : 'belum terbaca', 399, 'data sintetis'])]); });
+function ruler(){
+  const n = BUL.map((b, i) => R.C.filter((c) => c.m === i + 1 && c.prio < 4).length), mx = Math.max(1, ...n);
+  $('ruler').innerHTML = BUL.map((b, i) => `<button data-m="${i + 1}" class="${i + 1 === month ? 'on' : i + 1 < month ? 'past' : ''}" aria-label="${BULP[i]} 2027, ${n[i]} kandidat baru"${i + 1 === month ? ' aria-current="true"' : ''}><span class="bar"><i style="height:${3 + 27 * n[i] / mx}px"></i></span><span class="seg"></span><span>${b}</span></button>`).join('');
+}
+$('bSeed').addEventListener('click', () => { if (playing) return; P.seed = Math.floor(Math.random() * 1e9); sel = null; rerun(); status('Tahun acak baru dibuat dengan asumsi yang sama.'); });
+$('ruler').addEventListener('click', (e) => { const b = e.target.closest('button[data-m]'); if (b && !playing){ month = +b.dataset.m; renderAll(true); status(''); } });
+function renderAll(pulse){ $('now').textContent = month ? `${BULP[month - 1]} 2027` : 'Awal 2027'; ruler(); drawDynamic(pulse); margin(); queue(); detail(); chart(); bars(); logv(); }
+
+// ---------- animasi ----------
+const spd = () => +$('spd').value;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms / spd()));
+function status(t){ $('status').textContent = t; }
+async function sweep(){
+  const g = lay.fly.append('g');
+  const band = g.append('rect').attr('x', -3600).attr('y', -400).attr('width', 3200).attr('height', L + 800).attr('fill', 'var(--hydro)').attr('opacity', .14);
+  const edge = g.append('line').attr('x1', -400).attr('x2', -400).attr('y1', -400).attr('y2', L + 400).attr('stroke', 'var(--hydro)').attr('stroke-width', 2).attr('vector-effect', 'non-scaling-stroke');
+  status(`Satelit melintas. Tier 1 menapis citra ${BULP[month]}.`);
+  band.transition().duration(1100 / spd()).ease(d3.easeLinear).attr('x', L + 400);
+  edge.transition().duration(1100 / spd()).ease(d3.easeLinear).attr('x1', L + 3600).attr('x2', L + 3600);
+  await sleep(1150); g.remove();
+}
+async function fly(s){
+  const [bx, by] = W.base, sx = bx, sy = FY(by), tx = s.x, ty = FY(s.y);
+  const g = lay.fly.append('g');
+  g.append('line').attr('x1', sx).attr('y1', sy).attr('x2', tx).attr('y2', ty).attr('stroke', 'var(--ink)').attr('stroke-width', 1.6).attr('stroke-dasharray', '2 4').attr('vector-effect', 'non-scaling-stroke');
+  const d = g.append('g');
+  d.append('path').attr('d', 'M-150 -150L150 150M150 -150L-150 150').attr('stroke', 'var(--ink)').attr('stroke-width', 2.4).attr('vector-effect', 'non-scaling-stroke');
+  [[-150, -150], [150, -150], [-150, 150], [150, 150]].forEach(([a, b]) => d.append('circle').attr('cx', a).attr('cy', b).attr('r', 85).attr('fill', 'var(--paper)').attr('stroke', 'var(--ink)').attr('stroke-width', 1.6).attr('vector-effect', 'non-scaling-stroke'));
+  d.append('rect').attr('x', -70).attr('y', -70).attr('width', 140).attr('height', 140).attr('fill', 'var(--ink)');
+  d.attr('transform', `translate(${sx},${sy})`).transition().duration(650 / spd()).ease(d3.easeCubicInOut).attr('transform', `translate(${tx},${ty})`);
+  await sleep(700);
+  g.insert('circle', ':first-child').attr('cx', tx).attr('cy', ty).attr('r', 0).attr('fill', 'var(--ink)').attr('fill-opacity', .1).attr('stroke', 'var(--ink)').attr('stroke-width', 1).attr('vector-effect', 'non-scaling-stroke').transition().duration(300 / spd()).attr('r', JR);
+  status(`${s.audit ? 'Audit acak ' : ''}${s.id}: ${s.n ? s.n + ' pelanggaran ditemukan' : 'tidak ada pelanggaran'} dalam sapuan 50 ha.`);
+  d.transition().duration(500 / spd()).attr('transform', `translate(${sx},${sy})`);
+  await sleep(520); g.remove();
+}
+async function step(){
+  if (month >= 12) return false;
+  await sweep(); month++;
+  const ss = R.sorties.filter((s) => s.m === month);
+  const vis = R.C.filter((c) => c.visit === month), tt = R.T.filter((t) => t.temu === month); vis.forEach((c) => { c._v = c.visit; c.visit = null; }); tt.forEach((t) => t._tunda = true);
+  renderAll(true);
+  for (const s of ss){ if (!playing) break; await fly(s); const c = R.byId[s.id]; if (c) c.visit = c._v; tt.forEach((t) => { if ((t.x - s.x) ** 2 + (t.y - s.y) ** 2 <= JR * JR) t._tunda = false; }); drawDynamic(false); }
+  vis.forEach((c) => c.visit = c._v); tt.forEach((t) => t._tunda = false);
+  renderAll(false); status(`${BULP[month - 1]} selesai: ${ss.length} sorti terbang.`); return true;
+}
+function playUI(on){ $('playTxt').textContent = on ? 'Jeda' : 'Putar'; $('playIco').innerHTML = on ? '<path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor"/>' : '<path d="M2 1l9 5-9 5z" fill="currentColor"/>'; }
+async function play(){
+  if (playing){ playing = false; playUI(false); return; }
+  playing = true; playUI(true);
+  if (month >= 12){ month = 0; renderAll(false); }
+  while (playing && await step()){}
+  playing = false; playUI(false);
+}
+$('bPlay').addEventListener('click', play);
+$('bNext').addEventListener('click', () => { if (!playing && month < 12){ month++; renderAll(true); status(''); } });
+$('bPrev').addEventListener('click', () => { if (!playing && month > 1){ month--; renderAll(false); status(''); } });
+$('zIn').addEventListener('click', () => zoom(1 / 1.4)); $('zOut').addEventListener('click', () => zoom(1.4)); $('zFit').addEventListener('click', fit);
+
+// ---------- skenario ----------
+const OPT = {sF:['f', [0, .15, .36, 1], (v) => Math.round(v * 100) + '%'], sM:['m', [1, 5, 20], (v) => v], sB:['b', [100, 200, 400], (v) => v], sAud:['aud', [0, .1, .15, .2], (v) => Math.round(v * 100) + '%']};
+function seg(){
+  Object.entries(OPT).forEach(([id, [k, vals, f]]) => { $(id).innerHTML = vals.map((v) => `<button data-v="${v}" class="${P[k] === v ? 'on' : ''}${BASE[k] === v ? ' base' : ''}" aria-pressed="${P[k] === v}">${f(v)}</button>`).join(''); });
+  $('sSpm').value = P.spm; $('spmV').textContent = `${P.spm} (${12 * P.spm} setahun)`;
+}
+Object.entries(OPT).forEach(([id, [k]]) => $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; P[k] = +b.dataset.v; rerun(); }));
+$('sSpm').addEventListener('input', () => { P.spm = +$('sSpm').value; rerun(); });
+$('bBase').addEventListener('click', () => { P = {...BASE}; rerun(); });
+function rerun(){ try { localStorage.setItem('ptn-scn5', JSON.stringify(P)); } catch (e) {} R = run(P); seg(); drawBuf(); legend(); renderAll(false); mcKosong(); }
+/*__PEMADAN__*/
+/*__TAMBAHAN__*/
+// ---------- mulai ----------
+R = run(P); seg(); drawStatic(); legend(); fit(); bukti(); biaya(); padan(); mcKosong(); hitungMC();
+const first = R.C.find((c) => c.visit !== null && c.visit <= month && c.hit.length); sel = first ? first.id : null;
+renderAll(false);
+status('Tekan Putar untuk menjalankan satu tahun, atau pilih bulan pada skala waktu.');
+const ro = new ResizeObserver(() => { fit(); chart(); bukti(); if (MC) hist(); }); ro.observe($('mapbox'));
+if (document.fonts) document.fonts.ready.then(() => { drawFrame(); chart(); });
+}
+</script>
+</body>
+</html>
