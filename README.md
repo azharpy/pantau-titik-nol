@@ -38,7 +38,7 @@ Yang bisa dilakukan di halaman:
 
 ## Hasil uji AI
 
-Dilatih pada 95 tapak di satu ladang, ambang dikunci dengan validasi silang, lalu diuji sekali pada 111 tapak di tiga area lain sejauh 0,5–2,2 km: 87 dikenali (78%), 46 salah tunjuk dari 1.320 potongan latar (3,5%). Tapak terpencil di hutan karet: 26 dari 42. Label dibuat satu penafsir dengan bantuan asisten AI dan belum diperiksa di lapangan. Citra Esri dipakai hanya untuk penelitian dan demonstrasi.
+Dilatih pada 95 tapak di satu ladang, ambang dikunci dengan validasi silang, lalu diuji sekali pada 111 tapak di tiga area lain sejauh 0,5–2,2 km: 87 dikenali (78%), 46 salah tunjuk dari 1.320 potongan latar (3,5%). Tapak terpencil di hutan karet: 26 dari 42. Di Desa Bungku, Jambi, tanpa pelatihan ulang: 27 dari 69 tapak melewati ambang (39%), 21 salah tunjuk dari 336 (6,3%), dan lima potongan teratas memuat tapak pada 9 dari 9 petak. Label dibuat asisten AI atas arahan penulis dan belum diperiksa penafsir manusia maupun di lapangan. Citra Esri dipakai hanya untuk penelitian dan demonstrasi.
 
 ## Batasan
 
