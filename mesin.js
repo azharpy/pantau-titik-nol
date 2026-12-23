@@ -11,7 +11,7 @@ function pencari(w){ // jarak ke titik nol terdekat lewat kisi 1 km
   w.forEach((p) => g[k(p[1]) * n + k(p[0])].push(p));
   return (x, y) => { let b = 1e18; const cx = k(x), cy = k(y); for (let s = 0; s < n; s++){ for (let j = cy - s; j <= cy + s; j++) for (let i = cx - s; i <= cx + s; i++){ if (Math.max(Math.abs(i - cx), Math.abs(j - cy)) !== s || i < 0 || j < 0 || i >= n || j >= n) continue; for (const p of g[j * n + i]){ const q = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (q < b) b = q; } } if (b < (Math.max(0, s - .01) * 1000) ** 2) break; } return Math.sqrt(b); };
 }
-const HASIL = .16, PEKA = .8, TOLAK = .95, JEDA = 3;   // alarm per tapak (terukur), peka penafsir dan jeda citra (asumsi)
+const HASIL = .16, PEKA = .8, TOLAK = .95, JEDA = 3;   // alarm per tapak (terukur); peka baca citra (terukur 0,78 per tapak pada uji E8, 0,62 untuk tapak terpencil); jeda citra (asumsi)
 function tahun(r, P, G, rinci){
   const dmin = pencari(G.wells), {clusters} = G, ng = 20 / P.m, rk = P.m > 1 ? Math.sqrt(P.m / .8 / Math.PI) * 100 : 0;
   const sebar = (c, R) => { const a = 2 * Math.PI * r(), d = R * Math.sqrt(r()); return [c[0] + d * Math.cos(a), c[1] + d * Math.sin(a)]; }, kl = () => clusters[Math.floor(r() * 60)];

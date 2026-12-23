@@ -143,6 +143,7 @@ select.btn{padding:0 6px}
 .blok>h2{font-size:22px}.blok .lead{margin:4px 0 16px;color:var(--ink2);max-width:78ch}
 .dua{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 40px;align-items:start}
 @media(max-width:900px){.dua{grid-template-columns:minmax(0,1fr)}}
+#aiPeta{width:100%;height:auto;display:block;border:1px solid var(--ink)}#aiPeta[hidden]{display:none}#aiTop{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}#aiTop figure{margin:0}#aiTop canvas{width:100%;display:block}#aiTop figcaption{font-size:14px;line-height:1.3;margin-top:4px}.aiIn{width:130px;height:40px;border:1px solid var(--ink);background:var(--paper);padding:0 10px;border-radius:2px;font-size:15px!important}
 #hist,#langit,#nyata{width:100%;display:block;overflow:visible}#hist{height:230px}#langit{height:170px}
 #hist text,#langit text,#nyata text{font-family:var(--cond)}
 .isian{display:grid;gap:6px}.isian label{font-weight:600}.isian label span{font-weight:400;color:var(--ink2);font-size:14px}.isian input{font-size:14px;max-width:100%}.isian input::file-selector-button{font:inherit;height:36px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:2px;padding:0 12px;margin-right:10px;cursor:pointer}.isian input::file-selector-button:hover{background:var(--land)}.isian textarea{width:100%;border:1px solid var(--ink);background:var(--paper);border-radius:2px;padding:8px 10px;font-size:14px;line-height:1.5;resize:vertical;white-space:pre;overflow:auto;font-variant-numeric:tabular-nums}#sendiri .alat{margin-top:14px}
@@ -203,7 +204,7 @@ td.c{font-family:var(--cond);white-space:nowrap}
  <div>
   <h1>Pantau Titik Nol</h1>
   <p>Simulasi satu tahun: satelit menandai bukaan lahan baru, bukaan dipadankan dengan sumur terdaftar dan diperiksa pada citra resolusi tinggi, lalu dron berkamera termal menyapu 50 ha di lokasi yang paling mungkin ilegal.</p>
-  <nav class="nav" aria-label="Bagian halaman"><a href="#peta">Peta simulasi</a><a href="#skenario">Skenario</a><a href="#ulang">300 tahun acak</a><a href="#biaya">Biaya operasi</a><a href="#sendiri">Pakai data sendiri</a><a href="#bukti">Uji citra nyata</a></nav>
+  <nav class="nav" aria-label="Bagian halaman"><a href="#peta">Peta simulasi</a><a href="#skenario">Skenario</a><a href="#ulang">300 tahun acak</a><a href="#biaya">Biaya operasi</a><a href="#ai">Coba AI</a><a href="#sendiri">Pakai data sendiri</a><a href="#bukti">Uji citra nyata</a></nav>
  </div>
  <div class="sheetno"><b>Lembar PTN-04, simulasi interaktif</b>Wilayah uji 20 × 20 km, titik nol sintetis<br>Letak alarm diambil dari citra nyata Muba</div>
 </header>
@@ -297,6 +298,15 @@ td.c{font-family:var(--cond);white-space:nowrap}
  <div class="dua"><div class="form" id="biayaForm"></div><div><p class="besar" id="bySorti">–</p><dl class="ledger" id="byLedger"></dl></div></div>
 </section>
 
+<section class="blok" id="ai">
+ <h2>Coba AI pengenal tapak sumur</h2>
+ <p class="lead">Masukkan satu koordinat. AI membaca petak 50 ha di sekitarnya pada citra resolusi tinggi, lalu menunjukkan lima potongan yang paling mirip tapak sumur. Petugas cukup memeriksa lima gambar, bukan seluruh petak. Bagian ini memakai citra asli dan memerlukan internet.</p>
+ <div class="alat" style="margin:0 0 12px;align-items:end"><div class="isian"><label for="aiLa">Lintang</label><input id="aiLa" class="aiIn" inputmode="text" value="-2,53" autocomplete="off"></div><div class="isian"><label for="aiLo">Bujur</label><input id="aiLo" class="aiIn" inputmode="text" value="103,96" autocomplete="off"></div><button class="btn main" id="bAi">Baca petak</button></div>
+ <p class="lead" id="aiTeks" aria-live="polite" style="margin:0 0 12px">Pada pemakaian pertama, peramban mengunduh model visi sekitar 90 MB (23 MB bila tanpa GPU). Contoh koordinat dibulatkan ke 1 km.</p>
+ <div class="dua"><canvas id="aiPeta" width="900" height="900" hidden role="img" aria-label="Citra petak 50 ha dengan lima potongan yang ditandai AI"></canvas><div id="aiTop"></div></div>
+ <p class="lead" style="margin:14px 0 0;font-size:14px">Model dilatih pada 95 tapak di satu ladang dan diuji pada 111 tapak di tiga area lain sejauh 0,5–2,2 km: 87 dikenali (78%), tetapi di hutan karet hanya 26 dari 42. Hasilnya kandidat, bukan bukti pelanggaran, dan belum diuji di wilayah lain. Citra: Esri, Vantor. Koordinat yang dimasukkan hanya dipakai untuk mengambil citra dari peladen Esri.</p>
+</section>
+
 <section class="blok" id="sendiri">
  <h2>Susun antrean dari data sendiri</h2>
  <p class="lead">Masukkan daftar titik nol dan alarm bukaan lahan. Halaman ini memadankan keduanya dengan aturan yang sama seperti simulasi, lalu menyusun urutan sorti. Data diolah di peramban ini dan tidak dikirim ke mana pun.</p>
@@ -323,7 +333,7 @@ td.c{font-family:var(--cond);white-space:nowrap}
 
 <footer class="foot">
  <p>Titik nol, desa, dan pelanggaran pada peta simulasi ini sintetis. Yang berasal dari pengukuran adalah letak dan jumlah alarm bukaan (sudah diputar dan dicerminkan sehingga tidak menunjuk lokasi asli), peluang satu tapak memicu alarm, peluang langit cerah, dan seluruh isi bagian uji citra nyata. Halaman ini belum memakai registri resmi dan belum diuji di lapangan. Mesin simulasinya sama dengan skrip E7c pada karya tulis (Lampiran C).</p>
- <p>Prototipe karya tulis LKTIN Polines Weekend Technology XIV 2027, tim PAPER UHUY, Institut Teknologi Bandung. Memuat data Copernicus Sentinel 2024–2026 yang telah diolah dan data NASA FIRMS. Semua perhitungan berjalan di peramban ini; tidak ada data yang dikirim.</p>
+ <p>Prototipe karya tulis LKTIN Polines Weekend Technology XIV 2027, tim PAPER UHUY, Institut Teknologi Bandung. Memuat data Copernicus Sentinel 2024–2026 yang telah diolah dan data NASA FIRMS. Semua perhitungan berjalan di peramban ini. Data yang dimasukkan tidak dikirim, kecuali koordinat pada bagian AI yang dipakai mengambil citra dari Esri.</p>
 </footer>
 
 <script>/*__D3__*/</script>
@@ -566,7 +576,7 @@ function detail(){
     : c.res === 'legal' ? `<div class="verdict">Aktivitas di tapak terdaftar, tidak ditindak.</div>`
     : `<div class="verdict">Tidak ada pelanggaran dalam sapuan 50 ha pada ${BULP[c.visit - 1]}. Hasilnya disimpan sebagai label untuk menyetel ambang.</div>`;
   $('detail').innerHTML = `<h3>${esc(c.id)} <span>${glyph(c.prio, c.kanal)}${PRL[c.prio]}</span></h3>
-   <div class="sub">${c.kanal === 'termal' ? 'Kanal termal, Sentinel-2 L1C' : 'Kanal lahan, Sentinel-1 GRD dan Sentinel-2 L2A'}</div>
+   <div class="sub">${c.kanal === 'termal' ? 'Kanal termal, Sentinel-2 L1C' : 'Kanal lahan, Sentinel-1 RTC dan Sentinel-2 L2A'}</div>
    <dl><dt>Desa</dt><dd>${esc(c.desa)}</dd><dt>Koordinat</dt><dd>${fmt(c.x / 1000, 2)} km T, ${fmt(c.y / 1000, 2)} km U</dd>
    <dt>Terdeteksi</dt><dd>${hashDay(c.id)} ${BULP[c.m - 1]} 2027, ambang v0.4</dd>${sig}
    <dt>Prioritas</dt><dd>${rule(c)}</dd><dt>Citra resolusi tinggi</dt><dd>${month < c.mb ? 'Belum tersedia' : bc === 1 ? 'Terlihat kebun, jalan, atau tambang' : bc < 0 ? 'Tampak tapak sumur yang tidak ada di registri' : 'Tidak ada citra yang cukup baru'}</dd></dl>${v}`;
@@ -682,6 +692,7 @@ $('bBase').addEventListener('click', () => { P = {...BASE}; rerun(); });
 function rerun(){ try { localStorage.setItem('ptn-scn5', JSON.stringify(P)); } catch (e) {} R = run(P); seg(); drawBuf(); legend(); renderAll(false); mcKosong(); }
 /*__PEMADAN__*/
 /*__TAMBAHAN__*/
+/*__PENGENAL__*/
 // ---------- mulai ----------
 R = run(P); seg(); drawStatic(); legend(); fit(); bukti(); biaya(); padan(); mcKosong(); hitungMC();
 const first = R.C.find((c) => c.visit !== null && c.visit <= month && c.hit.length); sel = first ? first.id : null;

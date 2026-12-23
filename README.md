@@ -15,13 +15,14 @@ Yang bisa dilakukan di halaman:
 - **300 tahun acak.** Ulangi skenario pada 300 wilayah acak dan bandingkan dengan patroli acak, lengkap dengan selang kepercayaan 95%.
 - **Biaya operasi.** Hitung biaya per sorti dan per temuan dari harga dron, uang harian, dan jumlah petugas.
 - **Pakai data sendiri.** Masukkan CSV titik nol dan alarm bukaan (kolom `baca_citra` boleh diisi `sumur` atau `kebun`), lalu unduh antrean sortinya. CSV dengan titik koma dan koma desimal (Excel Indonesia) juga terbaca. Data diolah di browser dan tidak dikirim.
+- **Coba AI.** Masukkan satu koordinat; AI membaca petak 50 ha di sekitarnya pada citra resolusi tinggi dan menampilkan lima potongan yang paling mirip tapak sumur. Berjalan di browser (WebGPU bila ada), memerlukan internet, dan mengunduh model DINOv2 kecil sekali saja.
 - **Uji citra nyata.** Hasil uji pada citra Sentinel dan VIIRS di Kabupaten Musi Banyuasin, termasuk yang gagal.
 
 ## Cara kerja singkat
 
 1. **Tier 1, satelit.** Kanal lahan (Sentinel-1 ΔVH dan Sentinel-2 ΔNDVI) menandai bukaan baru 0,05–1 ha. Kanal panas tidak menentukan antrean karena tungku tidak terbukti terlihat pada citra nyata.
 2. **Tier 2, pemadanan.** Bukaan di luar penyangga sampai 2 km dari titik nol masuk P2, lebih jauh dari 2 km masuk P3, dan di dalam penyangga hanya disapu lewat audit acak atau bila antrean lain habis.
-3. **Tier 3, baca citra lalu terbang.** Petak 50 ha di sekitar kandidat dibaca pada citra resolusi tinggi: kebun, jalan, dan tambang dicoret; yang tampak berisi tapak sumur di luar registri naik ke urutan teratas. Setelah itu dron berkamera termal menyapu petaknya (radius 399 m).
+3. **Tier 3, baca citra lalu terbang.** Petak 50 ha di sekitar kandidat dibaca pada citra resolusi tinggi: kebun, jalan, dan tambang dicoret; yang tampak berisi tapak sumur di luar registri naik ke urutan teratas. Pembacaannya dilakukan AI (ciri DINOv2 dan regresi logistik), lalu petugas memeriksa lima potongan teratas. Setelah itu dron berkamera termal menyapu petaknya (radius 399 m).
 
 ## Berkas
 
@@ -30,11 +31,16 @@ Yang bisa dilakukan di halaman:
 | `index.html` | Halaman jadi, hasil `python3 bangun.py` |
 | `sumber.html`, `tambahan.js`, `huruf.css`, `data.json`, `ukur.json` | Sumber tampilan dan data hasil ukur |
 | `mesin.js`, `uji_mesin.js`, `acuan.json` | Mesin simulasi dan uji silangnya terhadap skrip Python E7c: `node uji_mesin.js` |
+| `ai.js`, `ai_bobot.json`, `uji_ai.js` | Pengenal tapak, bobotnya (1 KB), dan ujinya: `node uji_ai.js` |
 | `pemadan.js`, `uji_pemadan.js` | Pemadanan data sendiri dan ujinya: `node uji_pemadan.js` |
+
+## Hasil uji AI
+
+Dilatih pada 95 tapak di satu ladang, ambang dikunci dengan validasi silang, lalu diuji sekali pada 111 tapak di tiga area lain sejauh 0,5–2,2 km: 87 dikenali (78%), 46 salah tunjuk dari 1.320 potongan latar (3,5%). Tapak terpencil di hutan karet: 26 dari 42. Label dibuat satu penafsir dengan bantuan asisten AI dan belum diperiksa di lapangan. Citra Esri dipakai hanya untuk penelitian dan demonstrasi.
 
 ## Batasan
 
-Titik nol, desa, dan pelanggaran pada peta simulasi **sintetis**. Yang diukur dari citra nyata adalah letak dan jumlah alarm bukaan (di halaman ini sudah diputar dan dicerminkan), peluang satu tapak memicu alarm, bagian petak yang punya citra resolusi tinggi, peluang langit cerah, dan isi bagian uji citra nyata. Kepekaan pembaca citra (80%) dan jeda citra (3 bulan) adalah asumsi. Halaman ini belum memakai registri resmi dan belum diuji di lapangan. Alarm adalah dasar kunjungan, bukan bukti pelanggaran.
+Titik nol, desa, dan pelanggaran pada peta simulasi **sintetis**. Yang diukur dari citra nyata adalah letak dan jumlah alarm bukaan (di halaman ini sudah diputar dan dicerminkan), peluang satu tapak memicu alarm, bagian petak yang punya citra resolusi tinggi, peluang langit cerah, dan isi bagian uji citra nyata. Kepekaan pembaca citra pada simulasi (80%) mendekati hasil ukur AI (78% per tapak); jeda citra (3 bulan) adalah asumsi. Halaman ini belum memakai registri resmi dan belum diuji di lapangan. Alarm adalah dasar kunjungan, bukan bukti pelanggaran.
 
 ## Tentang
 
