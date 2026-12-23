@@ -15,7 +15,7 @@ Yang bisa dilakukan di halaman:
 - **Skenario.** Ubah bagian wilayah yang punya citra resolusi tinggi, jumlah sumur dalam satu kelompok, penyangga titik nol, porsi audit acak, dan jumlah sorti.
 - **300 tahun acak.** Ulangi skenario pada 300 wilayah acak dan bandingkan dengan patroli acak, lengkap dengan selang kepercayaan 95%.
 - **Biaya operasi.** Hitung biaya per sorti dan per temuan dari harga dron, uang harian, dan jumlah petugas.
-- **Pakai data sendiri.** Masukkan CSV titik nol dan alarm bukaan (kolom `baca_citra` boleh diisi `sumur` atau `kebun`), lalu unduh antrean sortinya. CSV dengan titik koma dan koma desimal (Excel Indonesia) juga terbaca. Data diolah di browser dan tidak dikirim.
+- **Pakai data sendiri.** Masukkan CSV titik nol dan alarm bukaan (kolom `baca_citra` boleh diisi `sumur` atau `kebun`), isi pergeseran koordinatnya bila titik nol terbukti bergeser dari citra, lalu unduh antrean sortinya. CSV dengan titik koma dan koma desimal (Excel Indonesia) juga terbaca. Data diolah di browser dan tidak dikirim.
 - **Coba AI.** Masukkan satu koordinat; AI membaca petak 50 ha di sekitarnya pada citra resolusi tinggi dan menampilkan lima potongan yang paling mirip tapak sumur. Citra contoh tampil lebih dulu saat bagian ini dibuka. Berjalan di browser (WebGPU bila ada), memerlukan internet, dan mengunduh model DINOv2 kecil sekali saja.
 - **Uji citra nyata.** Hasil uji pada citra Sentinel dan VIIRS di Kabupaten Musi Banyuasin, termasuk yang gagal.
 
@@ -38,11 +38,15 @@ Yang bisa dilakukan di halaman:
 
 ## Hasil uji AI
 
-Dilatih pada 95 tapak di satu ladang, ambang dikunci dengan validasi silang, lalu diuji sekali pada 111 tapak di tiga area lain sejauh 0,5–2,2 km: 87 dikenali (78%), 46 salah tunjuk dari 1.320 potongan latar (3,5%). Tapak terpencil di hutan karet: 26 dari 42. Di Desa Bungku, Jambi, tanpa pelatihan ulang: 27 dari 69 tapak melewati ambang (39%), 21 salah tunjuk dari 336 (6,3%), dan lima potongan teratas memuat tapak pada 9 dari 9 petak. Label dibuat asisten AI atas arahan penulis dan belum diperiksa penafsir manusia maupun di lapangan. Citra Esri dipakai hanya untuk penelitian dan demonstrasi.
+Dilatih pada 95 tapak di satu ladang, ambang dikunci dengan validasi silang, lalu diuji sekali pada 111 tapak di tiga area lain sejauh 0,5–2,2 km: 87 dikenali (78%), 46 salah tunjuk dari 1.320 potongan latar (3,5%). Tapak terpencil di hutan karet: 26 dari 42. Di Desa Bungku, Jambi, tanpa pelatihan ulang: 27 dari 69 tapak melewati ambang (39%), 21 salah tunjuk dari 336 (6,3%), dan lima potongan teratas memuat tapak pada 9 dari 9 petak. Label dibuat asisten AI atas arahan penulis. Pada uji buta 80 potongan, seorang penulis yang tidak membuat label sepakat pada 69 dari 70 jawaban tegas dan ragu pada 10. Belum ada pemeriksaan ahli atau lapangan. Citra Esri dipakai hanya untuk penelitian dan demonstrasi.
+
+## Uji dengan letak sumur resmi
+
+Daftar titik nol belum terbuka, jadi Tier 2 diuji dengan 1.036 letak sumur hulu resmi dari ESDM One Map. Semua 206 tapak rakyat di Sungai Dawas berjarak 3,3–4,6 km dari sumur resmi. Tumpukan citra di sekitar 380 sumur zona timur menunjukkan koordinatnya bergeser 218 m (215 m ke timur, 35 m ke selatan). Bila tidak dibetulkan, 34% sorti simulasi mendarat di sumur legal, dibanding 0,2% bila koordinatnya benar. Penyebabnya diduga datum lama dan perlu dipastikan pengelola datanya.
 
 ## Batasan
 
-Titik nol, desa, dan pelanggaran pada peta simulasi **sintetis**. Yang diukur dari citra nyata adalah letak dan jumlah alarm bukaan (di halaman ini sudah diputar dan dicerminkan), peluang satu tapak memicu alarm, bagian petak yang punya citra resolusi tinggi, peluang langit cerah, dan isi bagian uji citra nyata. Kepekaan pembaca citra pada simulasi (80%) mendekati hasil ukur AI (78% per tapak); jeda citra (3 bulan) adalah asumsi. Halaman ini belum memakai registri resmi dan belum diuji di lapangan. Alarm adalah dasar kunjungan, bukan bukti pelanggaran.
+Titik nol, desa, dan pelanggaran pada peta simulasi **sintetis**. Yang diukur dari citra nyata adalah letak dan jumlah alarm bukaan (di halaman ini sudah diputar dan dicerminkan), peluang satu tapak memicu alarm, bagian petak yang punya citra resolusi tinggi, peluang langit cerah, dan isi bagian uji citra nyata. Kepekaan pembaca citra pada simulasi (80%) mendekati hasil ukur AI (78% per tapak); jeda citra (3 bulan) adalah asumsi. Simulasi di halaman ini belum memakai daftar titik nol resmi dan belum diuji di lapangan. Alarm adalah dasar kunjungan, bukan bukti pelanggaran.
 
 ## Tentang
 

@@ -23,7 +23,7 @@ with sync_playwright() as p:
     g.select_option('#spd', '4'); g.click('#bPlay'); g.wait_for_timeout(5000); assert T('#playTxt') == 'Jeda'; g.wait_for_function("document.querySelector('#playTxt').textContent === 'Putar'", timeout=90000); assert T('#now') == 'Desember 2027'
     # skenario, ulangan, biaya
     g.click('#sF button:nth-child(4)'); assert 'Tekan' in T('#mcTeks'); g.click('#bMc'); g.wait_for_function("document.querySelector('#mcBesar').textContent.includes('kali')"); s = T('#bySorti'); g.fill('#by_harian', '150000'); assert T('#bySorti') != s
-    g.click('#bBase'); g.click('#bPadan'); assert g.locator('#padanT tr').count() == 5
+    g.click('#bBase'); g.click('#bPadan'); assert g.locator('#padanT tr').count() == 5; s = T('#padanT'); g.fill('#gT', '215'); g.fill('#gS', '35'); g.click('#bPadan'); assert 'digeser 218 m' in T('#padanTeks') and T('#padanT') != s
     for w in (360, 390, 768, 1024, 1130, 1280, 1920):
         g.set_viewport_size({'width': w, 'height': 800}); g.wait_for_timeout(300); x = g.evaluate('document.documentElement.scrollWidth'); assert x <= w, (w, x)
     assert not galat, galat; b.close(); print('uji_tampilan OK')

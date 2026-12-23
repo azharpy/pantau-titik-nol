@@ -15,9 +15,11 @@ function bacaTitik(teks){
   return {titik, buang};
 }
 const jarakM = (a, c) => Math.hypot((a.la - c.la) * 110574, (a.lo - c.lo) * 111320 * Math.cos(a.la * Math.PI / 180));
-function padankan(reg, alarm, b = 200){
+// timur dan selatan (m): pergeseran koordinat registri hasil kalibrasi, 0 bila tidak bergeser
+function padankan(reg, alarm, b = 200, timur = 0, selatan = 0){
   if (!reg.length) throw new Error('Daftar titik nol kosong atau semua koordinatnya di luar Indonesia. Periksa apakah lintang dan bujur tertukar.');
-  const semua = alarm.map((a) => { let d = Infinity, dekat = null; for (const r of reg){ const x = jarakM(a, r); if (x < d){ d = x; dekat = r.kode; } }
+  const R = reg.map((r) => ({kode:r.kode, la:r.la - selatan / 110574, lo:r.lo + timur / (111320 * Math.cos(r.la * Math.PI / 180))}));
+  const semua = alarm.map((a) => { let d = Infinity, dekat = null; for (const r of R){ const x = jarakM(a, r); if (x < d){ d = x; dekat = r.kode; } }
     const saring = a.ha < 0.05 || a.ha > 1 ? 'luas di luar 0,05–1 ha' : a.baca > 0 ? 'dicoret saat dibaca pada citra resolusi tinggi' : '';
     return {...a, d, dekat, saring, pri:d <= b ? 4 : d <= 2000 ? 2 : 3}; });
   return {antre:semua.filter((a) => !a.saring).sort((p, q) => (p.baca || 0) - (q.baca || 0) || p.pri - q.pri || p.d - q.d), saring:semua.filter((a) => a.saring)};

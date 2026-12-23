@@ -167,6 +167,7 @@ input[type=range]{width:100%;accent-color:var(--ink);margin:8px 0 0;height:24px}
 .isian input[type=file]{font-size:14px;max-width:100%}
 .isian input::file-selector-button{font:inherit;font-weight:600;height:40px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:7px;padding:0 14px;margin-right:10px;cursor:pointer}
 .isian textarea{width:100%;border:1.5px solid var(--p4);background:var(--paper);border-radius:7px;padding:10px 12px;font-size:14px;line-height:1.5;resize:vertical;white-space:pre;overflow:auto}
+.geser{font-size:14.5px;line-height:1.7;margin:0;color:var(--ink2)}.geser input{font:inherit;width:78px;height:34px;padding:0 8px;border:1.5px solid var(--p4);background:var(--paper);color:var(--ink);border-radius:7px}
 .logwrap{max-height:340px;overflow:auto;background:var(--paper);border-radius:9px;padding:0 16px}
 table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.4}
 th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top}

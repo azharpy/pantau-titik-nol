@@ -6,6 +6,8 @@ const h = padankan(reg, bacaTitik(csv).titik);
 A.deepEqual(h.antre.map((a) => a.kode), ['P3', 'P2dekat', 'P2jauh', 'dalam']); A.deepEqual(h.saring.map((a) => a.kode), ['kecil', 'besar', 'kebun']);
 A.ok(Math.abs(h.antre[1].d - 500) < 1 && h.antre[1].dekat === 'T1');
 A.equal(padankan(reg, bacaTitik(csv).titik, 100).antre.find((a) => a.kode === 'dalam').pri, 2);   // penyangga ikut skenario
+const lo = (m) => 109 + m / (111320 * Math.cos(-4.5 * Math.PI / 180)), sah = bacaTitik(`lintang,bujur,luas_ha\n${u(-35)},${lo(215)},0.1\n`).titik;   // tapak sah yang titiknya bergeser 218 m (E10)
+A.equal(padankan(reg, sah).antre[0].pri, 2); A.equal(padankan(reg, sah, 200, 215, 35).antre[0].pri, 4); A.ok(padankan(reg, sah, 200, 215, 35).antre[0].d < 1);
 const id = bacaTitik('\uFEFFID;Latitude;Longitude;Luas\r\nX;-2,5;103,9;0,15\r\n').titik[0]; A.deepEqual([id.kode, id.la, id.lo, id.ha], ['X', -2.5, 103.9, 0.15]);   // CSV Excel Indonesia
 A.equal(bacaTitik('kode,lintang,bujur\nT,103.9,-2.5\nU,,\n').buang, 2); A.throws(() => bacaTitik('a,b\n1,2'), /lintang/); A.throws(() => padankan([], []), /kosong/);
 A.equal(padankan(reg, bacaTitik('lintang,bujur\n-4.49,109\n').titik).antre[0].kode, 'baris 2');   // tanpa kolom kode dan luas tetap jalan

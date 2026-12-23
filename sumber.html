@@ -108,7 +108,8 @@
  <div class="kata"><h2>Susun antrean dari data sendiri</h2>
   <p class="lead">Masukkan daftar titik nol dan alarm bukaan lahan. Aturan pemadanannya sama dengan simulasi. Data diolah di peramban ini dan tidak dikirim ke mana pun.</p></div>
  <div class="isi">
-  <div class="dua"><div class="isian"><label for="tReg">Titik nol <span>kolom kode, lintang, bujur</span></label><input type="file" id="fReg" accept=".csv,.txt" aria-label="Pilih berkas CSV titik nol"><textarea id="tReg" rows="8" spellcheck="false"></textarea></div>
+  <div class="dua"><div class="isian"><label for="tReg">Titik nol <span>kolom kode, lintang, bujur</span></label><input type="file" id="fReg" accept=".csv,.txt" aria-label="Pilih berkas CSV titik nol"><textarea id="tReg" rows="8" spellcheck="false"></textarea>
+   <p class="geser">Geser semua titik nol <input type="number" id="gT" value="0" step="5" aria-label="Pergeseran ke timur dalam meter"> m ke timur dan <input type="number" id="gS" value="0" step="5" aria-label="Pergeseran ke selatan dalam meter"> m ke selatan. Isi bila koordinatnya terbukti bergeser seragam terhadap citra; letak sumur resmi di timur wilayah uji bergeser 215 dan 35 m.</p></div>
   <div class="isian"><label for="tAlarm">Alarm bukaan <span>kolom kode, lintang, bujur, luas_ha, baca_citra (sumur, kebun, atau kosong)</span></label><input type="file" id="fAlarm" accept=".csv,.txt" aria-label="Pilih berkas CSV alarm bukaan"><textarea id="tAlarm" rows="8" spellcheck="false"></textarea></div></div>
   <div class="alat"><button class="btn main" id="bPadan">Susun antrean</button><button class="btn" id="bPadanCsv">Unduh antrean (CSV)</button></div>
   <p class="lead" id="padanTeks" aria-live="polite"></p>
