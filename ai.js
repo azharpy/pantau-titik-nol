@@ -28,28 +28,35 @@ async function aiMuat(){
   const m = await T.AutoModel.from_pretrained(AIB.model, gpu ? {device: 'webgpu', dtype: 'fp32', progress_callback} : {device: 'wasm', dtype: 'q8', progress_callback});
   return aiM = {T, m, gpu};
 }
+const aiAlas = (mos) => { const v = $('aiPeta'), Q = v.width, G = v.getContext('2d'); G.drawImage(mos, 0, 0, Q, Q); G.setLineDash([10, 7]); G.lineWidth = 2.5; G.strokeStyle = '#fff'; G.beginPath(); G.arc(Q / 2, Q / 2, 399 * Q / 864, 0, 7); G.stroke(); G.setLineDash([]); return {G, Q, q: Q / 864}; };
+// citra contoh tampil sebelum model diunduh; lingkaran putus-putus = petak 50 ha
+async function aiPratinjau(){
+  try { const mos = await aiCitra(-2.53, 103.96, 864, 900, 17); if (!aiJalan) aiAlas(mos); }
+  catch (e){ console.warn(e); if (!aiJalan) aiKata('Contoh citra tidak dapat diambil. Bagian ini memerlukan internet.'); }
+}
 async function aiBaca(la, lo){
   const {T, m, gpu} = await aiMuat(), S = 224, pp = S / AIB.sisi_m, M = 864, px = Math.round(M * pp);
   aiKata('Mengambil citra petak 50 ha.'); const [mos, tgl] = await Promise.all([aiCitra(la, lo, M, px), aiTanggal(la, lo)]);
   // shortcut: tanpa GPU jarak antarpotongan 40 m, bukan 24 m, agar selesai dalam beberapa menit
-  const c = aiGrid(gpu ? 24 : 40), B = gpu ? 24 : 4, k = document.createElement('canvas'); k.width = k.height = S; const g = k.getContext('2d', {willReadFrequently: true}), t0 = performance.now();
+  const c = aiGrid(gpu ? 24 : 40), B = gpu ? 24 : 4, k = document.createElement('canvas'); k.width = k.height = S; const g = k.getContext('2d', {willReadFrequently: true}), t0 = performance.now(), {G, Q, q} = aiAlas(mos), u = (gpu ? 24 : 40) * q; $('aiTop').replaceChildren();
   for (let i = 0; i < c.length; i += B){
     const s = c.slice(i, i + B), f = new Float32Array(s.length * 3 * S * S);
     s.forEach((p, b) => { g.drawImage(mos, Math.round(px / 2 + p.dx * pp - S / 2), Math.round(px / 2 - p.dy * pp - S / 2), S, S, 0, 0, S, S); const d = g.getImageData(0, 0, S, S).data;
       for (let q = 0; q < S * S; q++) for (let w = 0; w < 3; w++) f[(b * 3 + w) * S * S + q] = (d[q * 4 + w] / 255 - [.485, .456, .406][w]) / [.229, .224, .225][w]; });
     const h = (await m({pixel_values: new T.Tensor('float32', f, [s.length, 3, S, S])})).last_hidden_state, [, tk, D] = h.dims;
     s.forEach((p, b) => p.s = aiNilai(aiCiri(h.data.subarray(b * tk * D, (b + 1) * tk * D), D)));
+    s.forEach((p) => { G.fillStyle = p.s > AIB.ambang ? '#FFCD2EB0' : '#0B1D3366'; G.fillRect(Q / 2 + p.dx * q - u / 2, Q / 2 - p.dy * q - u / 2, u - 1, u - 1); });
     aiKata(`Membaca ${Math.min(i + B, c.length)} dari ${c.length} potongan citra.`); await new Promise(r => setTimeout(r));
   }
-  const top = aiTeratas(c), n = c.filter(p => p.s > AIB.ambang).length, v = $('aiPeta'), Q = v.width, G = v.getContext('2d'), q = Q / M; G.drawImage(mos, 0, 0, Q, Q);
-  G.setLineDash([10, 7]); G.lineWidth = 2; G.strokeStyle = '#fff'; G.beginPath(); G.arc(Q / 2, Q / 2, 399 * q, 0, 7); G.stroke(); G.setLineDash([]);
-  const kot = $('aiTop'); kot.replaceChildren();
-  top.forEach((p, i) => { const x = Q / 2 + p.dx * q, y = Q / 2 - p.dy * q, ya = p.s > AIB.ambang; for (const [w, u] of [[6, '#1B2A3A'], [3, ya ? '#FFD21F' : '#fff']]){ G.lineWidth = w; G.strokeStyle = u; G.strokeRect(x - 24 * q, y - 24 * q, 48 * q, 48 * q); }
-    G.font = '700 20px Barlow, sans-serif'; G.lineWidth = 5; G.strokeStyle = '#1B2A3A'; G.strokeText(i + 1, x - 24 * q, y - 24 * q - 6); G.fillStyle = '#fff'; G.fillText(i + 1, x - 24 * q, y - 24 * q - 6);
+  const top = aiTeratas(c), n = c.filter(p => p.s > AIB.ambang).length; aiAlas(mos);
+  const kot = $('aiTop');
+  top.forEach((p, i) => { const x = Q / 2 + p.dx * q, y = Q / 2 - p.dy * q, ya = p.s > AIB.ambang; for (const [w, u] of [[6, '#0B1D33'], [3, ya ? '#FFCD2E' : '#fff']]){ G.lineWidth = w; G.strokeStyle = u; G.strokeRect(x - 24 * q, y - 24 * q, 48 * q, 48 * q); }
+    G.font = '750 26px Archivo, sans-serif'; G.lineWidth = 5; G.strokeStyle = '#0B1D33'; G.strokeText(i + 1, x - 24 * q, y - 24 * q - 6); G.fillStyle = '#fff'; G.fillText(i + 1, x - 24 * q, y - 24 * q - 6);
     const f = document.createElement('figure'), e = document.createElement('canvas'); e.width = e.height = S; e.getContext('2d').drawImage(mos, px / 2 + p.dx * pp - S / 2, px / 2 - p.dy * pp - S / 2, S, S, 0, 0, S, S); const t = document.createElement('figcaption'); t.textContent = `${i + 1}. Nilai ${fmt(p.s, 2)}, ${ya ? 'mirip tapak sumur' : 'di bawah ambang'}`; f.append(e, t); kot.append(f); });
-  v.hidden = false; const ada = top.filter(p => p.s > AIB.ambang).length;
+  const ada = top.filter(p => p.s > AIB.ambang).length;
   aiKata(`Selesai dalam ${fmt((performance.now() - t0) / 1000)} detik${tgl ? `, citra ${tgl}` : ''}. ${n ? `${fmt(n)} dari ${fmt(c.length)} potongan melewati ambang; ${ada} dari lima teratas perlu dilihat petugas.` : 'Tidak ada potongan yang melewati ambang; petak ini dapat dicoret.'} Model kadang keliru pada rumah, tepi tambang, dan parit, dan melewatkan sekitar satu dari lima tapak.`);
 }
+new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)){ o.disconnect(); aiPratinjau(); } }, {rootMargin:'300px'}).observe($('ai'));
 $('bAi').addEventListener('click', async () => {
   const la = parseFloat($('aiLa').value.replace(',', '.')), lo = parseFloat($('aiLo').value.replace(',', '.'));
   if (!(la > -11.5 && la < 6.5 && lo > 94 && lo < 142)){ aiKata('Isi lintang dan bujur di wilayah Indonesia, misalnya −2,53 dan 103,96.'); return; }

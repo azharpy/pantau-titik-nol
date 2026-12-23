@@ -10,12 +10,13 @@ Buka **https://azharpy.github.io/pantau-titik-nol/**, atau unduh `index.html` la
 
 Yang bisa dilakukan di halaman:
 
-- **Peta simulasi.** Tekan **Putar** untuk menjalankan satu tahun: alarm bukaan lahan muncul, dipadankan dengan titik nol, dibaca pada citra resolusi tinggi bila tersedia, lalu dron menyapu 50 ha di sekitar kandidat teratas. Klik simbol atau baris antrean untuk melihat alasan prioritasnya.
+- **Simulasi.** Peta memakai warna citra inframerah semu: vegetasi merah tua, tanah terbuka biru pucat, air gelap. Tekan **Putar** untuk menjalankan satu tahun: alarm bukaan lahan muncul, dipadankan dengan titik nol, dibaca pada citra resolusi tinggi bila tersedia, lalu dron menyapu 50 ha di sekitar kandidat teratas. Klik simbol atau baris antrean untuk melihat alasan prioritasnya. Perbesar dengan tombol atau Ctrl + gulir.
+- **Cara kerja.** Jumlah alarm yang tersisa di tiap tier sampai bulan yang dipilih, dari bukaan yang ditandai satelit sampai pelanggaran yang ditemukan.
 - **Skenario.** Ubah bagian wilayah yang punya citra resolusi tinggi, jumlah sumur dalam satu kelompok, penyangga titik nol, porsi audit acak, dan jumlah sorti.
 - **300 tahun acak.** Ulangi skenario pada 300 wilayah acak dan bandingkan dengan patroli acak, lengkap dengan selang kepercayaan 95%.
 - **Biaya operasi.** Hitung biaya per sorti dan per temuan dari harga dron, uang harian, dan jumlah petugas.
 - **Pakai data sendiri.** Masukkan CSV titik nol dan alarm bukaan (kolom `baca_citra` boleh diisi `sumur` atau `kebun`), lalu unduh antrean sortinya. CSV dengan titik koma dan koma desimal (Excel Indonesia) juga terbaca. Data diolah di browser dan tidak dikirim.
-- **Coba AI.** Masukkan satu koordinat; AI membaca petak 50 ha di sekitarnya pada citra resolusi tinggi dan menampilkan lima potongan yang paling mirip tapak sumur. Berjalan di browser (WebGPU bila ada), memerlukan internet, dan mengunduh model DINOv2 kecil sekali saja.
+- **Coba AI.** Masukkan satu koordinat; AI membaca petak 50 ha di sekitarnya pada citra resolusi tinggi dan menampilkan lima potongan yang paling mirip tapak sumur. Citra contoh tampil lebih dulu saat bagian ini dibuka. Berjalan di browser (WebGPU bila ada), memerlukan internet, dan mengunduh model DINOv2 kecil sekali saja.
 - **Uji citra nyata.** Hasil uji pada citra Sentinel dan VIIRS di Kabupaten Musi Banyuasin, termasuk yang gagal.
 
 ## Cara kerja singkat
@@ -29,7 +30,8 @@ Yang bisa dilakukan di halaman:
 | Berkas | Isi |
 |---|---|
 | `index.html` | Halaman jadi, hasil `python3 bangun.py` |
-| `sumber.html`, `tambahan.js`, `huruf.css`, `data.json`, `ukur.json` | Sumber tampilan dan data hasil ukur |
+| `sumber.html`, `gaya.css`, `tambahan.js`, `huruf.css`, `data.json`, `ukur.json` | Sumber tampilan dan data hasil ukur |
+| `uji_tampilan.py` | Uji semua kendali halaman lewat Chrome: `python3 uji_tampilan.py` |
 | `mesin.js`, `uji_mesin.js`, `acuan.json` | Mesin simulasi dan uji silangnya terhadap skrip Python E7c: `node uji_mesin.js` |
 | `ai.js`, `ai_bobot.json`, `uji_ai.js` | Pengenal tapak, bobotnya (1 KB), dan ujinya: `node uji_ai.js` |
 | `pemadan.js`, `uji_pemadan.js` | Pemadanan data sendiri dan ujinya: `node uji_pemadan.js` |
@@ -48,4 +50,4 @@ Prototipe karya tulis LKTIN Polines Weekend Technology XIV 2027, subtema Teknolo
 
 Tim PAPER UHUY, Institut Teknologi Bandung: Azhar Fahmi Hasan (ketua), Revanza Raffy Setyawan, Akhmad Dhani Akhsan.
 
-Memuat data Copernicus Sentinel 2024–2026 yang telah diolah dan data NASA FIRMS. Dibuat dengan HTML, CSS, JavaScript, dan [d3](https://d3js.org) 7.8.5; huruf Barlow (SIL Open Font License).
+Memuat data Copernicus Sentinel 2024–2026 yang telah diolah dan data NASA FIRMS. Dibuat dengan HTML, CSS, JavaScript, dan [d3](https://d3js.org) 7.8.5; huruf Archivo (SIL Open Font License).

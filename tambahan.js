@@ -8,7 +8,7 @@ async function hitungMC(){
   const r = rng(7), q = d3.range(1000).map(() => { let x = 0, y = 0; for (let k = 0; k < n; k++){ const j = Math.floor(r() * n); x += a[j]; y += b[j]; } return x / Math.max(1, y); }).sort(d3.ascending);
   MC = {a, b, ma:d3.mean(a), mb:d3.mean(b), rasio:d3.sum(a) / Math.max(1, d3.sum(b)), lo:q[24], hi:q[974], menang:d3.mean(a, (v, i) => v > b[i]), kalah:d3.mean(a, (v, i) => v < b[i])};
   $('mcBesar').textContent = `${fmt(MC.rasio, 1)} kali patroli acak`;
-  $('mcTeks').textContent = `Selang kepercayaan 95%: ${fmt(MC.lo, 1)}–${fmt(MC.hi, 1)} kali. Rata-rata setahun triase menemukan ${fmt(MC.ma, 1)} dan patroli acak ${fmt(MC.mb, 1)} dari 28 pelanggaran. Triase unggul pada ${fmt(100 * MC.menang)}% tahun dan kalah pada ${fmt(100 * MC.kalah)}%.`;
+  $('mcTeks').textContent = `Selang kepercayaan 95%: ${fmt(MC.lo, 1)}–${fmt(MC.hi, 1)} kali. Rata-rata setahun cara berjenjang menemukan ${fmt(MC.ma, 1)} dan patroli acak ${fmt(MC.mb, 1)} dari 28 pelanggaran. Cara berjenjang unggul pada ${fmt(100 * MC.menang)}% tahun dan kalah pada ${fmt(100 * MC.kalah)}%.`;
   hist(); biayaHasil();
 }
 $('bMc').addEventListener('click', hitungMC);
@@ -18,11 +18,11 @@ function hist(){
   const ha = n.map((v) => MC.a.filter((x) => x === v).length), hb = n.map((v) => MC.b.filter((x) => x === v).length);
   const x = d3.scaleBand(n, [30, w - 6]).padding(.18), y = d3.scaleLinear([0, d3.max([...ha, ...hb])], [h - 42, 24]);
   y.ticks(4).forEach((t) => { s.append('line').attr('x1', 30).attr('x2', w - 6).attr('y1', y(t)).attr('y2', y(t)).attr('stroke', 'var(--rule)'); s.append('text').attr('x', 24).attr('y', y(t) + 4).attr('text-anchor', 'end').attr('font-size', 13).attr('fill', 'var(--ink2)').text(t); });
-  [[hb, 'var(--p4)', 0], [ha, 'var(--ink)', 1]].forEach(([d, c, k]) => s.append('g').selectAll('rect').data(d).join('rect').attr('x', (_, i) => x(i) + k * x.bandwidth() / 2).attr('width', x.bandwidth() / 2).attr('y', (v) => y(v)).attr('height', (v) => h - 42 - y(v)).attr('fill', c));
+  [[hb, 'var(--p4)', 0], [ha, 'var(--p1)', 1]].forEach(([d, c, k]) => s.append('g').selectAll('rect').data(d).join('rect').attr('x', (_, i) => x(i) + k * x.bandwidth() / 2).attr('width', x.bandwidth() / 2).attr('y', (v) => y(v)).attr('height', (v) => h - 42 - y(v)).attr('fill', c));
   n.filter((v) => mx < 16 || v % 2 === 0).forEach((v) => s.append('text').attr('x', x(v) + x.bandwidth() / 2).attr('y', h - 26).attr('text-anchor', 'middle').attr('font-size', 13).attr('fill', 'var(--ink2)').text(v));
   s.append('text').attr('x', (w + 24) / 2).attr('y', h - 6).attr('text-anchor', 'middle').attr('font-size', 13.5).attr('fill', 'var(--ink2)').text('Pelanggaran yang ditemukan dalam setahun');
-  [['var(--ink)', 'Triase', 30], ['var(--p4)', 'Patroli acak', 96]].forEach(([c, t, px]) => { s.append('rect').attr('x', px).attr('y', 2).attr('width', 11).attr('height', 11).attr('fill', c); s.append('text').attr('x', px + 16).attr('y', 12).attr('font-size', 14).attr('fill', 'var(--ink)').text(t); });
-  s.append('text').attr('x', w - 6).attr('y', 12).attr('text-anchor', 'end').attr('font-size', 13).attr('fill', 'var(--ink2)').text('Sumbu tegak: jumlah tahun');
+  [['var(--p1)', 'Berjenjang', 30], ['var(--p4)', 'Patroli acak', 124]].forEach(([c, t, px]) => { s.append('rect').attr('x', px).attr('y', 2).attr('width', 11).attr('height', 11).attr('fill', c); s.append('text').attr('x', px + 16).attr('y', 12).attr('font-size', 14).attr('fill', 'var(--ink)').text(t); });
+  s.append('text').attr('x', w - 6).attr('y', 12).attr('text-anchor', 'end').attr('font-size', 13).attr('fill', 'var(--ink2)').text(w < 430 ? 'jumlah tahun' : 'Sumbu tegak: jumlah tahun');
 }
 // ---------- biaya ----------
 const BY = {dron:74500000, umur:3, rawat:20, latih:10000000, data:10000000, orang:3, harian:380000, mobil:1000000, sph:4};
@@ -31,20 +31,20 @@ const rp = (v) => v >= 1e6 ? 'Rp' + fmt(v / 1e6, v < 1e7 ? 2 : 1) + ' juta' : 'R
 function biaya(){ $('biayaForm').innerHTML = BYL.map(([k, a, b]) => `<label for="by_${k}">${a}<small>${b}</small></label><input id="by_${k}" type="number" min="0" step="any" value="${BY[k]}">`).join(''); $('biayaForm').addEventListener('input', (e) => { const v = +e.target.value; if (v >= 0) { BY[e.target.id.slice(3)] = v; biayaHasil(); } }); biayaHasil(); }
 function biayaTahun(){ const n = 12 * P.spm, hari = Math.ceil(n / Math.max(1, BY.sph)), tetap = (BY.dron + BY.latih) / Math.max(1, BY.umur) + BY.dron * BY.rawat / 100 + BY.data, lap = hari * (BY.orang * BY.harian + BY.mobil); return {n, hari, tetap, lap, total:tetap + lap}; }
 function biayaHasil(){ const b = biayaTahun(); $('bySorti').textContent = `${rp(b.total / b.n)} per sorti`;
-  $('byLedger').innerHTML = [['Biaya setahun', `${b.n} sorti, sekitar ${b.hari} hari lapangan`, rp(b.total)], ['Bagian tetap', 'dron, perawatan, pelatihan, komputer', rp(b.tetap)], ['Bagian lapangan', 'uang harian dan kendaraan', rp(b.lap)], ['Biaya per pelanggaran, triase', MC ? `${fmt(MC.ma, 1)} temuan setahun` : 'hitung 300 tahun dulu', MC ? rp(b.total / Math.max(.1, MC.ma)) : '–'], ['Biaya per pelanggaran, patroli acak', MC ? `${fmt(MC.mb, 1)} temuan setahun` : 'hitung 300 tahun dulu', MC ? rp(b.total / Math.max(.1, MC.mb)) : '–']].map(([a, c, d]) => `<dt>${a}<small>${c}</small></dt><dd>${d}</dd>`).join(''); }
+  $('byLedger').innerHTML = [['Biaya setahun', `${b.n} sorti, sekitar ${b.hari} hari lapangan`, rp(b.total)], ['Bagian tetap', 'dron, perawatan, pelatihan, komputer', rp(b.tetap)], ['Bagian lapangan', 'uang harian dan kendaraan', rp(b.lap)], ['Biaya per pelanggaran, berjenjang', MC ? `${fmt(MC.ma, 1)} temuan setahun` : 'hitung 300 tahun dulu', MC ? rp(b.total / Math.max(.1, MC.ma)) : '–'], ['Biaya per pelanggaran, patroli acak', MC ? `${fmt(MC.mb, 1)} temuan setahun` : 'hitung 300 tahun dulu', MC ? rp(b.total / Math.max(.1, MC.mb)) : '–']].map(([a, c, d]) => `<dt>${a}<small>${c}</small></dt><dd>${d}</dd>`).join(''); }
 // ---------- uji citra nyata ----------
 function bukti(){
-  $('ujiT').innerHTML = UKUR.uji.map(([a, b, c, k]) => `<tr><td>${a}</td><td>${b}</td><td><span class="vk ${k}">${c}</span></td></tr>`).join('');
-  const s = d3.select('#langit'), w = $('langit').clientWidth || 480, h = 170; s.selectAll('*').remove(); s.attr('viewBox', `0 0 ${w} ${h}`);
+  $('ujiT').innerHTML = UKUR.uji.map(([a, b, c, k]) => `<li><span class="vk ${k}">${c}</span><h3>${a}</h3><p>${b}</p></li>`).join('');
+  const s = d3.select('#langit'), w = $('langit').clientWidth || 480, h = 180; s.selectAll('*').remove(); s.attr('viewBox', `0 0 ${w} ${h}`);
   const x = d3.scaleBand(BUL, [4, w - 4]).padding(.22), y = d3.scaleLinear([0, 40], [h - 24, 18]);
-  UKUR.cerah.forEach((v, i) => { const g = i >= 3 && i <= 8; s.append('rect').attr('x', x(BUL[i])).attr('width', x.bandwidth()).attr('y', y(v)).attr('height', h - 24 - y(v)).attr('fill', g ? 'var(--ink)' : 'var(--p4)'); s.append('text').attr('x', x(BUL[i]) + x.bandwidth() / 2).attr('y', y(v) - 5).attr('text-anchor', 'middle').attr('font-size', 13).attr('fill', 'var(--ink)').text(fmt(v) + '%'); s.append('text').attr('x', x(BUL[i]) + x.bandwidth() / 2).attr('y', h - 7).attr('text-anchor', 'middle').attr('font-size', 13).attr('fill', 'var(--ink2)').text(BUL[i]); });
+  UKUR.cerah.forEach((v, i) => { const g = i >= 3 && i <= 8; s.append('rect').attr('x', x(BUL[i])).attr('width', x.bandwidth()).attr('y', y(v)).attr('height', h - 24 - y(v)).attr('rx', 2).attr('fill', g ? 'var(--ink)' : 'var(--p4)'); s.append('text').attr('x', x(BUL[i]) + x.bandwidth() / 2).attr('y', y(v) - 5).attr('text-anchor', 'middle').attr('font-size', 13).attr('fill', 'var(--ink)').text(fmt(v) + '%'); s.append('text').attr('x', x(BUL[i]) + x.bandwidth() / 2).attr('y', h - 7).attr('text-anchor', 'middle').attr('font-size', 13).attr('fill', 'var(--ink2)').text(BUL[i]); });
   const p = d3.select('#nyata'), wp = $('nyata').clientWidth || 480, k = wp / 110, hp = 41 * k; p.selectAll('*').remove(); p.attr('viewBox', `0 0 ${wp} ${hp + 24}`);
   const X = (v) => (v - 300) * k, Y = (v) => (9731.2 - v) * k;
-  p.append('rect').attr('width', wp).attr('height', hp).attr('fill', 'var(--land)').attr('stroke', 'var(--ink)');
+  p.append('rect').attr('width', wp).attr('height', hp).attr('fill', 'var(--lahan)');
   const ttk = (d, f, st) => p.append('g').selectAll('circle').data(d).join('circle').attr('cx', (a) => X(a[0])).attr('cy', (a) => Y(a[1])).attr('r', (a) => 2 + Math.sqrt(a[2]) * .75).attr('fill', f).attr('stroke', st).attr('stroke-width', 1).attr('fill-opacity', .75);
-  ttk(UKUR.atap, 'var(--paper)', 'var(--ink2)'); ttk(UKUR.lain, 'var(--p1)', 'var(--paper)');
-  UKUR.desa.forEach(([n, a, b, t]) => p.append('text').attr('x', X(a)).attr('y', Y(b)).attr('font-size', 13).attr('font-weight', 600).attr('text-anchor', t).attr('fill', 'var(--ink)').attr('paint-order', 'stroke').attr('stroke', 'var(--land)').attr('stroke-width', 3).text(n));
-  p.append('circle').attr('cx', 8).attr('cy', hp + 14).attr('r', 5).attr('fill', 'var(--p1)'); p.append('text').attr('x', 18).attr('y', hp + 19).attr('font-size', 13).attr('fill', 'var(--ink)').text('122 tanpa tanda atap'); p.append('circle').attr('cx', 158).attr('cy', hp + 14).attr('r', 5).attr('fill', 'var(--paper)').attr('stroke', 'var(--ink2)'); p.append('text').attr('x', 168).attr('y', hp + 19).attr('font-size', 13).attr('fill', 'var(--ink)').text('107 bertanda atap');
+  ttk(UKUR.atap, 'none', '#fff'); ttk(UKUR.lain, 'var(--kuning)', 'var(--air)');
+  UKUR.desa.forEach(([n, a, b, t]) => p.append('text').attr('x', X(a)).attr('y', Y(b)).attr('font-size', 13).attr('font-weight', 600).attr('text-anchor', t).attr('fill', '#fff').attr('paint-order', 'stroke').attr('stroke', 'var(--luar)').attr('stroke-width', 3).text(n));
+  p.append('circle').attr('cx', 8).attr('cy', hp + 14).attr('r', 5).attr('fill', 'var(--kuning)').attr('stroke', 'var(--air)'); p.append('text').attr('x', 18).attr('y', hp + 19).attr('font-size', 13).attr('fill', 'var(--ink)').text('122 tanpa tanda atap'); p.append('circle').attr('cx', 178).attr('cy', hp + 14).attr('r', 5).attr('fill', 'var(--paper)').attr('stroke', 'var(--ink2)'); p.append('text').attr('x', 188).attr('y', hp + 19).attr('font-size', 13).attr('fill', 'var(--ink)').text('107 bertanda atap');
 }
 // ---------- pakai data sendiri ----------
 $('tReg').value = 'kode,lintang,bujur\nTN-001,-4.5000,109.0000\nTN-002,-4.5012,109.0021\nTN-003,-4.5185,109.0304\nTN-004,-4.5201,109.0298';

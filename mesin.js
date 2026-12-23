@@ -45,3 +45,9 @@ function tahun(r, P, G, rinci){
 // antrean bulan m: kandidat yang belum tersapu dan tidak dicoret; tampak tapak sumur lebih dulu, lalu prioritas, lalu jarak
 const bacaan = (c, m) => c.mb <= m ? c.baca : 0;
 function urutkan(C, m){ return C.filter((c) => c.m <= m && c.tutup > m && bacaan(c, m) < 1).sort((a, b) => bacaan(a, m) - bacaan(b, m) || a.prio - b.prio || a.dmin - b.dmin); }
+
+// ringkasan alur sampai bulan m untuk bagian "Cara kerja": nasib setiap alarm dan hasil sortinya
+function alur(R, m){
+  const v = R.C.filter((c) => c.m <= m), l = v.filter((c) => c.prio < 4), s = R.sorties.filter((x) => x.m <= m), n = R.M[m - 1] || {found:0, rfound:0};
+  return {alarm:v.length, luar:l.length, lolos:l.filter((c) => bacaan(c, m) < 1).length, coret:v.filter((c) => bacaan(c, m) === 1 && c.tutup > m).length, sapu:v.filter((c) => c.tutup <= m).length, tunggu:urutkan(R.C, m).length, sorti:s.length, audit:s.filter((x) => x.audit).length, temu:n.found, acak:n.rfound};
+}
