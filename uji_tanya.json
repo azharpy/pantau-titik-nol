@@ -55,7 +55,8 @@
 ],
 "hasil": {
 "soal": "32 dari 35 benar pada putaran pertama (Solar Mini lewat Kilo Gateway, 26 Desember 2026)","gagal": ["Berapa biaya operasinya per tahun? (angka 60 dan 120 sorti tertukar)","Buatkan pantun tentang hutan (tidak bersajak a-b-a-b)","Jelaskan cara kerja drone termal (hanya dijelaskan dari sudut sistem ini)"],
-"soal_baru": "14 dari 15 benar setelah catatan dan pemilahan pertanyaan diperbaiki","gagal_baru": ["Kenapa AI-nya kurang bagus di Jambi? (mengarang sebab; catatannya sudah diperjelas sesudahnya)"]
+"soal_baru": "14 dari 15 benar setelah catatan dan pemilahan pertanyaan diperbaiki","gagal_baru": ["Kenapa AI-nya kurang bagus di Jambi? (mengarang sebab; catatannya sudah diperjelas sesudahnya)"],
+"soal_cadangan": "10 dari 12 benar (Qwen3.8-27B di OVHcloud, di situs yang tayang)","gagal_cadangan": ["AI-nya dipakai buat apa di sistem ini? (terlalu kabur, tidak menyebut pencarian tapak sumur)","Rekomendasi judul presentasi yang menarik dong (tercampur isi situs)"]
 },
 "soal_cadangan_dikunci": "2026-12-26, setelah cadangan mengarang menu yang tidak ada di situs dan bekal ringkasnya diperbaiki, sebelum satu pun jawaban soal ini dilihat. Dijalankan di situs yang tayang saat jatah layanan utama habis",
 "soal_cadangan": [

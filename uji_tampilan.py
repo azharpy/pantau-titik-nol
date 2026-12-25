@@ -31,6 +31,7 @@ with sync_playwright() as p:
         minta.append((r.request.url, r.request.post_data_json)); m = r.request.post_data_json['model']
         if mode[0] == 'mati' or (mode[0] == 'cadangan' and m != 'Qwen3.8-27B'): return r.fulfill(status=429, headers=H, body='{}')
         if mode[0] == 'umum': return r.fulfill(status=200, headers={**H, 'content-type': 'text/event-stream'}, body=sse('[[um', 'um]]') if 'CATATAN' in r.request.post_data_json['messages'][0]['content'] else sse('Can', 'berra.'))
+        if mode[0] == 'cadangan': return r.fulfill(status=200, headers={**H, 'content-type': 'text/event-stream'}, body=sse('Tekan ', 'Putar.'))
         r.fulfill(status=200, headers={**H, 'content-type': 'text/event-stream'}, body=sse('Harga ', '**dron** <img src=x onerror="window.bobol=1">', ' ada di Biaya. [[bia', 'ya]] [[hapus]]'))
     g.route('**/chat/completions', layan); g.evaluate('scrollTo(0,0)'); jwb = lambda: g.inner_text('#tqLog article:last-child .jwb'); asal = lambda: g.inner_text('#tqLog article:last-child .asal')
     def tanya(q): g.fill('#tqIn', q); g.keyboard.press('Enter'); g.wait_for_selector('#tqLog[aria-busy=false]'); g.wait_for_timeout(100)
@@ -39,7 +40,7 @@ with sync_playwright() as p:
     k = json.dumps(minta[-1][1]); assert 'RAHASIA' not in k and 'Bulan simulasi: Desember 2027' in k and minta[-1][1]['messages'][-1]['content'] == 'Berapa harga dron?'
     assert g.locator('#tqLog article:last-child .btn').all_inner_texts() == ['Ke biaya']; g.click('#tqLog article:last-child .btn'); g.wait_for_timeout(500); assert abs(g.evaluate("document.querySelector('#biaya').getBoundingClientRect().top") - 52) < 40
     mode[0] = 'umum'; tanya('Apa ibu kota Australia?'); assert jwb() == 'Canberra.' and minta[-1][1]['model'] == 'Qwen3.8-27B' and 'Pertanyaan: Apa ibu kota Australia?' in minta[-1][1]['messages'][0]['content'] and 'CATATAN' in minta[-2][1]['messages'][0]['content']
-    mode[0] = 'cadangan'; tanya('Berapa harga dron?'); assert 'OVHcloud' in asal() and len(minta[-1][1]['messages'][0]['content']) < 1000; n = len(minta); tanya('Lagi'); assert len(minta) == n + 1, 'layanan yang baru menolak dilewati dulu'
+    mode[0] = 'cadangan'; tanya('Aku baru pertama buka situs ini, mulai dari mana?'); assert 'OVHcloud' in asal() and len(minta[-1][1]['messages'][0]['content']) < 1000 and 'tekan Putar' in minta[-1][1]['messages'][0]['content'] and g.locator('#tqLog article:last-child .btn').all_inner_texts() == ['Putar simulasi', 'Ke skenario']; n = len(minta); tanya('Lagi'); assert len(minta) == n + 1, 'layanan yang baru menolak dilewati dulu'
     mode[0] = 'mati'; tanya('Apa beda P2 dan P3?'); assert 'penyangga' in jwb() and 'tidak bisa dihubungi' in asal(); tanya('Buatkan pantun tentang hutan'); assert 'sekitar satu menit' in jwb()
     g.keyboard.press('Escape'); assert g.locator('#tanya').is_hidden() and g.evaluate("document.activeElement.className") == 'tqMuka'
     g.set_viewport_size({'width': 390, 'height': 800}); g.click('.tqBtn'); g.wait_for_timeout(200); k = g.locator('#tanya').bounding_box(); assert k['width'] == 390 and k['y'] + k['height'] == 800; g.click('#tqSaran button:nth-child(4)'); g.click('#tqLog article:last-child .btn'); assert g.locator('#tanya').is_hidden(), 'di HP panel menutup supaya bagiannya terlihat'

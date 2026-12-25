@@ -32,7 +32,7 @@ Model bahasa lebih dulu memilah pertanyaan. Pertanyaan tentang situs dan sistemn
 
 Yang dikirim ke layanan AI hanya pertanyaan, beberapa tanya jawab terakhir, dan angka simulasi yang sedang tampil. Isi CSV tidak ikut dikirim. Jangan menulis data pribadi atau koordinat sumur.
 
-Uji fungsi 26 Desember 2026 (`uji_tanya.json`): dari 35 pertanyaan yang dikunci sebelum catatannya ditulis, 32 terjawab benar. Setelah catatannya diperbaiki, 14 dari 15 pertanyaan baru terjawab benar. Pertanyaan disusun dan dinilai asisten AI, jadi ini bukan uji pemakai. Jawabannya bisa keliru.
+Uji fungsi 26 Desember 2026 (`uji_tanya.json`): dari 35 pertanyaan yang dikunci sebelum catatannya ditulis, 32 terjawab benar. Setelah catatannya diperbaiki, 14 dari 15 pertanyaan baru terjawab benar. Saat jatah layanan utama habis, cadangannya sempat mengarang menu; setelah bekalnya diperbaiki, 10 dari 12 pertanyaan lain terjawab benar di situs yang tayang. Pertanyaan disusun dan dinilai asisten AI, jadi ini bukan uji pemakai. Jawabannya bisa keliru.
 
 ## Berkas
 
