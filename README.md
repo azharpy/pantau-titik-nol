@@ -28,7 +28,7 @@ Yang bisa dilakukan di halaman:
 
 ## Kotak Tanya
 
-Model bahasa lebih dulu memilah pertanyaan. Pertanyaan tentang situs dan sistemnya dijawab hanya dari 25 catatan di `tanya.js` dan keadaan halaman saat itu; pertanyaan umum dijawab dari pengetahuan modelnya. Layanannya gratis dan tanpa kunci: Solar Mini lewat Kilo Gateway untuk soal situs dan Qwen3.8-27B di OVHcloud untuk pertanyaan umum, dan keduanya saling menjadi cadangan. Pemakaiannya dibatasi per alamat IP. Bila semuanya tidak dapat dihubungi, catatan yang paling cocok ditampilkan. Layanannya diatur di daftar `LAYANAN` dan dapat diganti dengan layanan lain yang memakai format OpenAI.
+Model bahasa lebih dulu memilah pertanyaan. Pertanyaan tentang situs dan sistemnya dijawab hanya dari 27 catatan di `tanya.js` dan keadaan halaman saat itu; pertanyaan umum dijawab dari pengetahuan modelnya. Layanannya gratis dan tanpa kunci: Solar Mini lewat Kilo Gateway untuk soal situs dan Qwen3.8-27B di OVHcloud untuk pertanyaan umum, dan keduanya saling menjadi cadangan. Pemakaiannya dibatasi per alamat IP. Bila semuanya tidak dapat dihubungi, catatan yang paling cocok ditampilkan. Layanannya diatur di daftar `LAYANAN` dan dapat diganti dengan layanan lain yang memakai format OpenAI.
 
 Yang dikirim ke layanan AI hanya pertanyaan, beberapa tanya jawab terakhir, dan angka simulasi yang sedang tampil. Isi CSV tidak ikut dikirim. Jangan menulis data pribadi atau koordinat sumur.
 

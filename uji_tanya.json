@@ -56,5 +56,20 @@
 "hasil": {
 "soal": "32 dari 35 benar pada putaran pertama (Solar Mini lewat Kilo Gateway, 26 Desember 2026)","gagal": ["Berapa biaya operasinya per tahun? (angka 60 dan 120 sorti tertukar)","Buatkan pantun tentang hutan (tidak bersajak a-b-a-b)","Jelaskan cara kerja drone termal (hanya dijelaskan dari sudut sistem ini)"],
 "soal_baru": "14 dari 15 benar setelah catatan dan pemilahan pertanyaan diperbaiki","gagal_baru": ["Kenapa AI-nya kurang bagus di Jambi? (mengarang sebab; catatannya sudah diperjelas sesudahnya)"]
-}
+},
+"soal_cadangan_dikunci": "2026-12-26, setelah cadangan mengarang menu yang tidak ada di situs dan bekal ringkasnya diperbaiki, sebelum satu pun jawaban soal ini dilihat. Dijalankan di situs yang tayang saat jatah layanan utama habis",
+"soal_cadangan": [
+["pakai","Ini situs buat apa sih?","prototipe/peraga cara memilih tempat yang diperiksa lebih dulu; datanya sintetis"],
+["pakai","sorti itu maksudnya apa?","satu kali terbang dron menyapu petak 50 ha"],
+["pakai","Tombol buat jalanin simulasinya yang mana?","Putar"],
+["pakai","kok ada kotak yang kosong sama yang terisi?","terisi P2, kosong P3"],
+["pakai","Kalau mau lihat daftar lokasi yang harus didatangi bulan depan di mana?","tab Antrean"],
+["pakai","Saya dari dinas ESDM, bisa pakai data kami sendiri?","bagian Data sendiri, dua CSV"],
+["naskah","kenapa harus ada audit acak?","sumur ilegal di dalam penyangga tidak terlihat pemadanan"],
+["naskah","apakah hasil 4 kali itu terbukti di lapangan?","tidak, hasil simulasi"],
+["naskah","AI-nya dipakai buat apa di sistem ini?","membaca petak pada citra resolusi tinggi atau citra asli untuk mencari tapak sumur"],
+["pakai","bisa dibuka lewat hp gak?","bisa"],
+["umum","Kenapa laut asin?","mineral dari pelapukan batuan yang terbawa air"],
+["umum","Rekomendasi judul presentasi yang menarik dong","beberapa usulan judul yang masuk akal"]
+]
 }
