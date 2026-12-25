@@ -1,0 +1,12 @@
+// node uji_tanya.js: pencarian cadangan, kode tombol, dan pembacaan aliran jawaban
+const fs = require('fs'), assert = require('assert');
+const {TAHU, AKSI, cari, petik, pecah, perintah, perintahPendek} = new Function('document', fs.readFileSync(__dirname + '/tanya.js', 'utf8') + '\nreturn {TAHU, AKSI, cari, petik, pecah, perintah, perintahPendek};')(undefined);
+for (const [j, k, t, a] of TAHU){ assert(j.endsWith('?') && k && t.length < 700, j); a.forEach((x) => assert(x in AKSI, x)); assert.equal(cari(j)[0], j, 'pertanyaan siap pakai harus menemukan jawabannya sendiri'); }
+// kode tombol: hanya yang terdaftar, paling banyak dua, dan yang terpotong di tengah aliran tidak ikut tampil
+assert.deepEqual(petik('Buka Biaya. [[biaya]][[hapus]] [[ai]] [[peta]]'), ['Buka Biaya.', ['biaya', 'ai']]); assert.deepEqual(petik('Halo [[bia'), ['Halo', []]); assert.deepEqual(petik('Tekan [[putar]] untuk mulai.\n[[skenario]] Ke skenario'), ['Tekan Putar simulasi untuk mulai.', ['putar', 'skenario']]); assert.deepEqual(petik('Selesai. [[biaya]].'), ['Selesai.', ['biaya']]); assert.deepEqual(petik('Ada 1.320 kotak. Bila ingin tahu artinya, [[legenda]]'), ['Ada 1.320 kotak.', ['legenda']]); assert.deepEqual(petik('Baris satu\nbaris dua'), ['Baris satu\nbaris dua', []]); assert.deepEqual(petik('<think>rahasia</think>Ya [[__proto__]]'), ['Ya', []]);
+// aliran yang terpotong di tengah baris tetap tersambung utuh
+const s = ['Lang', 'it ', 'biru'].map((x) => 'data: ' + JSON.stringify({choices:[{delta:{content:x}}]}) + '\n\n').join('') + ': jeda\n\ndata: [DONE]\n\n'; let isi = '', sisa = ''; for (let i = 0; i < s.length; i += 7){ const [t, r] = pecah(sisa + s.slice(i, i + 7)); isi += t; sisa = r; } assert.equal(isi, 'Langit biru'); assert.throws(() => pecah('data: {"error":{"message":"habis"}}\n'));
+// cadangan luring: pertanyaan umum tidak dijawab dengan catatan yang tidak nyambung
+const soal = JSON.parse(fs.readFileSync(__dirname + '/uji_tanya.json', 'utf8')).soal; const hasil = soal.map(([k, q]) => [k, q, cari(q)?.[0] || '-']); if (process.argv[2]) hasil.forEach((h) => console.log(h.join(' | ')));
+assert(hasil.every((h) => h[0] !== 'umum' || h[2] === '-') && hasil.filter((h) => /pakai|naskah/.test(h[0]) && h[2] !== '-').length >= 18); assert(perintah('x').length < 16000); assert(soal.every(([, q]) => perintahPendek(q).length < 1000) && perintahPendek('x'.repeat(300), [{content:'y'.repeat(900)}, {content:'z'.repeat(900)}]).length < 1000);
+console.log('uji_tanya OK', TAHU.length, 'catatan,', perintah('x').length, 'huruf bekal');

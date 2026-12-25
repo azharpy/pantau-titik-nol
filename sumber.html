@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Pantau Titik Nol: simulasi verifikasi sumur minyak masyarakat</title>
 <meta name="description" content="Prototipe simulasi pemantauan berjenjang sumur minyak masyarakat dan penyulingan ilegal terhadap registri titik nol. Data sintetis. Karya tulis LKTIN tim PAPER UHUY, Institut Teknologi Bandung.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2713%27 fill=%27%230B1D33%27 stroke=%27%23A5EEEA%27 stroke-width=%273%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%274%27 fill=%27%23FFCD2E%27/%3E%3C/svg%3E">
@@ -16,7 +16,18 @@
 <header class="atas malam">
  <a href="#peta" aria-label="Pantau Titik Nol, kembali ke peta"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" fill="none" stroke="#A5EEEA" stroke-width="3"/><circle cx="16" cy="16" r="4.5" fill="#FFCD2E"/></svg></a>
  <nav class="nav" aria-label="Bagian halaman"><a href="#peta">Simulasi</a><a href="#alur">Cara kerja</a><a href="#ai">Coba AI</a><a href="#skenario">Skenario</a><a href="#biaya">Biaya</a><a href="#sendiri">Data sendiri</a><a href="#bukti">Bukti citra</a></nav>
+ <button class="tqBtn" data-tanya aria-controls="tanya" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 1.5h13v9.5H8l-3.5 3.5V11h-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Tanya</button>
 </header>
+
+<aside class="tanya malam" id="tanya" aria-labelledby="tqJudul" hidden>
+ <div class="tqAtas"><h2 class="mo" id="tqJudul">Tanya apa saja</h2><button id="tqTutup" aria-label="Tutup kotak tanya"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="2"/></svg></button></div>
+ <div class="tqLog" id="tqLog" role="log" aria-live="polite" tabindex="0" aria-label="Pertanyaan dan jawaban">
+  <p>Soal cara memakai situs ini, isi karya tulisnya, atau hal lain sama sekali.</p>
+  <div class="tqSaran" id="tqSaran"></div>
+ </div>
+ <form id="tqForm"><label class="skip" for="tqIn">Pertanyaan</label><textarea id="tqIn" rows="2" maxlength="1000" placeholder="Tulis pertanyaan"></textarea><button class="btn main" id="tqKirim">Kirim</button></form>
+ <p class="kecil">Dijawab layanan AI luar dan bisa keliru. Jangan menulis data pribadi atau koordinat sumur.</p>
+</aside>
 
 <main>
 <section class="peta malam" id="peta" aria-label="Simulasi satu tahun">
@@ -26,6 +37,7 @@
   <p>Satelit menandai bukaan lahan baru. Registri memisahkan sumur yang sudah terdaftar. AI membaca citranya, lalu dron menyapu 50 ha di titik yang paling mungkin ilegal.</p>
   <p>Hasil 2.000 ulangan simulasi: <b>4,0 kali</b> lebih banyak temuan daripada patroli acak dengan jumlah sorti yang sama.</p>
   <p class="kecil">Titik nol dan pelanggaran di peta ini sintetis. Letak alarmnya dari citra nyata Musi Banyuasin.</p>
+  <button class="tqMuka" data-tanya aria-controls="tanya" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 1.5h13v9.5H8l-3.5 3.5V11h-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Bingung? Tanya apa saja</button>
  </div>
  <div id="bidang"></div>
  <div class="zoom" id="zoom">
@@ -54,7 +66,7 @@
   </section>
  </aside>
 </section>
-<details class="legend malam"><summary>Arti simbol dan lapisan peta</summary><div class="isi" id="legend"></div></details>
+<details class="legend malam" id="legenda"><summary>Arti simbol dan lapisan peta</summary><div class="isi" id="legend"></div></details>
 
 <section class="blok" id="alur">
  <div class="kata"><h2>Setiap tahap mempersempit pencarian</h2>
@@ -119,7 +131,7 @@
 
 <section class="blok pucat" id="bukti">
  <div class="kata"><h2>Apa yang sudah diuji pada citra nyata</h2>
-  <p class="lead">Citra Sentinel-1, Sentinel-2, dan VIIRS di Kabupaten Musi Banyuasin, 2024–2026. Hasil yang buruk ikut ditulis karena menentukan bentuk rancangan.</p></div>
+  <p class="lead">Citra Sentinel-1, Sentinel-2, dan VIIRS di Musi Banyuasin dan Jambi, 2018–2026. Hasil yang buruk ikut ditulis karena menentukan bentuk rancangan.</p></div>
  <div class="isi">
   <ul class="uji" id="ujiT"></ul>
   <div class="dua"><figure><figcaption class="kecil"><b>Peluang langit cerah saat Sentinel-2 lewat</b>Rata-rata 2024–2026. Uji coba paling masuk akal pada April–September.</figcaption><svg id="langit" role="img" aria-label="Peluang langit cerah per bulan"></svg></figure>
@@ -128,14 +140,14 @@
 </section>
 </main>
 
-<details class="jejak"><summary>Jejak data simulasi</summary>
+<details class="jejak" id="jejak"><summary>Jejak data simulasi</summary>
  <p class="lead">Setiap alarm dan keputusan tercatat dengan sumber citra dan versi ambang, sehingga bisa diaudit.</p>
  <div class="logwrap" tabindex="0" role="region" aria-label="Tabel jejak data"><table><thead><tr><th>Bulan</th><th>Kode</th><th>Peristiwa</th><th>Sumber</th><th>Prioritas</th></tr></thead><tbody id="log"></tbody></table></div>
 </details>
 
 <footer class="foot malam">
  <p>Titik nol, desa, dan pelanggaran pada peta simulasi ini sintetis. Yang berasal dari pengukuran adalah letak dan jumlah alarm bukaan (sudah diputar dan dicerminkan sehingga tidak menunjuk lokasi asli), peluang satu tapak memicu alarm, peluang langit cerah, dan seluruh isi bagian uji citra nyata. Halaman ini belum memakai registri resmi dan belum diuji di lapangan. Mesin simulasinya sama dengan skrip E7c pada karya tulis (Lampiran C).</p>
- <p>Prototipe karya tulis LKTIN Polines Weekend Technology XIV 2027, tim PAPER UHUY, Institut Teknologi Bandung. Memuat data Copernicus Sentinel 2024–2026 yang telah diolah dan data NASA FIRMS. Semua perhitungan berjalan di peramban ini. Data yang dimasukkan tidak dikirim, kecuali koordinat pada bagian AI yang dipakai mengambil citra dari Esri.</p>
+ <p>Prototipe karya tulis LKTIN Polines Weekend Technology XIV 2027, tim PAPER UHUY, Institut Teknologi Bandung. Memuat data Copernicus Sentinel 2024–2026 yang telah diolah dan data NASA FIRMS. Semua perhitungan berjalan di peramban ini. Data yang dimasukkan tidak dikirim, kecuali dua hal: koordinat pada bagian Coba AI, yang dipakai mengambil citra dari Esri, dan pertanyaan di kotak Tanya beserta angka simulasi yang sedang tampil, yang dijawab layanan AI luar (Kilo Gateway dan OVHcloud). Isi CSV tidak pernah ikut dikirim.</p>
 </footer>
 
 <script>/*__D3__*/</script>
@@ -485,6 +497,7 @@ function rerun(){ try { localStorage.setItem('ptn-scn5', JSON.stringify(P)); } c
 /*__PEMADAN__*/
 /*__TAMBAHAN__*/
 /*__PENGENAL__*/
+/*__TANYA__*/
 // ---------- mulai ----------
 const ajak = 'Tekan Putar untuk menjalankan satu tahun, atau pilih bulan.';
 R = run(P); seg(); drawStatic(); legend(); fit(); bukti(); biaya(); padan(); mcKosong(); hitungMC();

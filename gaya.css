@@ -31,7 +31,7 @@ svg text{font-family:var(--cond);font-stretch:82%}
 .nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
 .nav a{flex:none;color:#fff;text-decoration:none;font-size:15px;font-weight:500;white-space:nowrap;padding:14px 11px;border-bottom:3px solid transparent}
 .nav a:hover,.nav a.di{border-bottom-color:var(--kuning)}
-@media(max-width:760px){.atas{gap:8px;padding-right:0}.nav{margin-left:0;padding-right:18px}}
+@media(max-width:760px){.atas{gap:8px;padding-right:12px}.nav{margin-left:0;padding-right:18px}}
 
 /* ---------- peta layar penuh ---------- */
 .peta{position:relative;isolation:isolate;overflow:hidden;background:var(--luar);display:grid;gap:14px 24px;padding:26px var(--tepi) 20px;min-height:max(calc(100svh - 52px),620px);
@@ -184,7 +184,25 @@ figure{margin:0}figcaption{margin-bottom:12px}figcaption b{color:var(--ink);disp
 .jejak summary{cursor:pointer;font-weight:700;font-size:18px;padding:6px 0}.jejak p{margin:2px 0 14px}
 .foot{background:var(--air);padding:40px var(--tepi) 52px}.foot p{max-width:88ch;font-size:15px;color:var(--ink2)}.foot p+p{margin-top:12px}
 
+/* ---------- tanya jawab: menutup kolom kiri, peta dan panel hasil tetap terlihat ---------- */
+.tqBtn{flex:none;height:36px;border:0;border-radius:7px;background:var(--tanah);color:var(--air);font-weight:700;font-size:15px;padding:0 14px;display:inline-flex;align-items:center;gap:8px}.tqBtn:hover{background:#fff}
+.tqMuka{pointer-events:auto;width:100%;max-width:340px;height:50px;margin-top:22px;border:0;border-radius:7px;background:#fff;color:#47596B;font-size:16px;font-weight:500;text-align:left;padding:0 14px;display:flex;align-items:center;gap:11px}.tqMuka:hover{background:var(--tanah);color:var(--air)}
+.tanya{position:fixed;z-index:19;left:var(--tepi);top:64px;bottom:150px;width:372px;background:var(--paper);border-radius:12px;display:flex;flex-direction:column;box-shadow:0 0 0 1px #ffffff40}
+.tanya[hidden]{display:none}body:has(#tanya:not([hidden])) .tqMuka{visibility:hidden}
+.tqAtas{display:flex;align-items:center;justify-content:space-between;padding:12px 8px 6px 20px}.tqAtas button{width:44px;height:44px;border:0;border-radius:7px;background:none;display:grid;place-items:center}.tqAtas button:hover{background:var(--land)}
+.tqLog{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;position:relative;padding:0 20px 14px;font-size:15px;line-height:1.5}
+.tqSaran{display:grid;margin:12px 0 16px}.tqSaran button{border:0;border-bottom:1px solid var(--rule);background:none;text-align:left;font-weight:600;padding:11px 0;min-height:44px;line-height:1.35}.tqSaran button:first-child{border-top:1px solid var(--rule)}.tqSaran button:hover{color:var(--p2)}
+.tqLog article{padding:6px 0 18px}
+.tqLog h3{font-size:16px;line-height:1.35;padding-left:21px;position:relative;overflow-wrap:anywhere}.tqLog h3::before{content:"";position:absolute;left:0;top:.32em;width:12px;height:12px;background:var(--p2)}
+.jwb{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}.asal{margin-top:10px;font-size:13px}
+.tqLog .alat{margin-top:12px}.tqLog .btn{height:40px;font-size:14px;padding:0 12px}
+.tunggu{display:inline-flex;gap:5px}.tunggu i{width:12px;height:12px;background:var(--p2);opacity:.3;animation:tunggu 1.2s infinite}.tunggu i:nth-child(2){animation-delay:.2s}.tunggu i:nth-child(3){animation-delay:.4s}@keyframes tunggu{35%{opacity:1}}
+#tqForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;padding:12px 20px 0;border-top:1px solid var(--rule)}
+#tqIn{border:1.5px solid var(--p4);background:var(--paper);border-radius:7px;padding:9px 12px;font-size:16px;line-height:1.4;resize:none;field-sizing:content;max-height:150px}#tqIn::placeholder{color:var(--ink2);opacity:1}
+.tanya>.kecil{padding:8px 20px 14px;font-size:13px}
+
 @media(max-width:1120px){
+  .tanya{left:auto;right:0;top:52px;bottom:0;width:min(420px,100vw);border-radius:0}
   .peta{min-height:0;grid-template:"judul" auto "kendali" auto "bidang" auto "waktu" auto "panel" auto / minmax(0,1fr)}
   #bidang{aspect-ratio:1/1.12;max-height:92vh;width:100%}.judul p,.judul p.kecil{max-width:60ch}.panel{height:auto;max-height:none}.qlist{max-height:300px}.kendali .st{min-height:1.5em}
   .blok{grid-template-columns:minmax(0,1fr)}
